@@ -55,6 +55,10 @@ This checks the CPU and GPU sieves against known prime counts and writes the res
 
 Reading the CPU temperature needs administrator rights and the separate [PawnIO](https://pawnio.eu) driver. Everything else works without them.
 
+## Contribute
+
+New here? Pick a [good first issue](https://github.com/clean09/primsieb-desktop/labels/good%20first%20issue) or a [help wanted](https://github.com/clean09/primsieb-desktop/labels/help%20wanted) task and read [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Licence
 
 The source code is released under the [MIT Licence](LICENSE).
