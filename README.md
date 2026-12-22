@@ -19,11 +19,15 @@ The phone version lives in [prim-ipa](https://github.com/clean09/prim-ipa).
 
 The interface is German and English. The English translation is not complete yet, and code comments are in German.
 
+## Download
+
+Get the ZIP from the [latest release](https://github.com/clean09/primsieb-desktop/releases/latest), unpack it and start `PrimSieb.exe`. Nothing needs to be installed. The program is not code-signed, so Windows SmartScreen may show a warning on the first start.
+
 ## Requirements
 
 - Windows 10 or 11, 64-bit
 - A Direct3D 12 graphics card. Ray tracing (Shader Model 6.5) is optional.
-- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) to build
+- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) to build (not needed for the download)
 
 ## Build
 
