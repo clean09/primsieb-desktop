@@ -1,0 +1,100 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>PrimSieb</AssemblyName>
+    <RootNamespace>PrimSieb</RootNamespace>
+    <Version>3.4.0</Version>
+    <Product>PrimSieb</Product>
+    <Description>Primzahl- und KI-Benchmark für CPU und GPU</Description>
+    <ApplicationIcon>PrimSieb.ico</ApplicationIcon>
+    <Optimize>true</Optimize>
+    <TieredPGO>true</TieredPGO>
+    <TieredCompilation>true</TieredCompilation>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <SatelliteResourceLanguages>de;en</SatelliteResourceLanguages>
+    <NoWarn>WPF0001;CA1416</NoWarn>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- Veröffentlichen: eine einzelne PrimSieb.exe -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <SelfContained>true</SelfContained>
+    <!-- nicht komprimieren: sonst wird das ganze Programm beim Start in den Arbeitsspeicher entpackt (~55 MB mehr RAM) -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="PrimSieb.ico" />
+    <None Include="Shaders\*.hlsl" />
+    <!-- Gewichte des Hochskalier-Netzes (trainiert mit dem Kommandozeilen-Modus srtrain) -->
+    <EmbeddedResource Include="Singularity\sr_weights.bin" LogicalName="PrimSieb.Singularity.sr_weights.bin" Condition="Exists('Singularity\sr_weights.bin')" />
+    <!-- Turbulentes Gasvolumen (in Blender mit Mantaflow simuliert: Tools/gas_volume.py) für Gasstrom, Trümmer und Pulsarstrahlen -->
+    <EmbeddedResource Include="Singularity\gas_volume.bin" LogicalName="PrimSieb.Singularity.gas_volume.bin" Condition="Exists('Singularity\gas_volume.bin')" />
+    <None Include="Tools\*.py" />
+    <!-- Sonnensystem: Planetenkarten und Milchstraße (Solar System Scope, CC BY 4.0), Yale Bright Star Catalogue (CDS V/50) -->
+    <!-- Simulierte Aufnahmen je Missionsabschnitt (mit dem Modus missionphotos erzeugt) -->
+    <EmbeddedResource Include="Solar\Bilder\*.jpg" LogicalName="PrimSieb.Solar.Bilder.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Solar\Daten\*.jpg;Solar\Daten\*.png;Solar\Daten\*.gz" LogicalName="PrimSieb.Solar.Daten.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- Singularität: Compute-Shader (DXIL) – beim Bauen mit dem DirectX-Shader-Compiler des Windows SDK übersetzt und eingebettet.
+       trace_rt nutzt Inline-Raytracing (Shader Model 6.5), alle anderen laufen auf jeder DirectX-12-Grafikkarte. -->
+  <PropertyGroup>
+    <DxcExe>$(MSBuildProgramFiles32)\Windows Kits\10\bin\10.0.19041.0\x64\dxc.exe</DxcExe>
+  </PropertyGroup>
+  <ItemGroup>
+    <Shader Include="trace_rt" Src="Shaders\Singularity.hlsl" Entry="trace" Profile="cs_6_5" Defines="-D RT=1" />
+    <Shader Include="trace" Src="Shaders\Singularity.hlsl" Entry="trace" Profile="cs_6_0" Defines="-D RT=0" />
+    <Shader Include="trace_lean" Src="Shaders\Singularity.hlsl" Entry="trace" Profile="cs_6_0" Defines="-D RT=0 -D FULL=0" />
+    <Shader Include="trace_rt_lean" Src="Shaders\Singularity.hlsl" Entry="trace" Profile="cs_6_5" Defines="-D RT=1 -D FULL=0" />
+    <Shader Include="probe" Src="Shaders\Singularity.hlsl" Entry="probe" Profile="cs_6_0" Defines="-D RT=0" />
+    <Shader Include="particles" Src="Shaders\Effects.hlsl" Entry="particles" Profile="cs_6_0" Defines="" />
+    <Shader Include="hydro" Src="Shaders\Hydro.hlsl" Entry="hydroStep" Profile="cs_6_0" Defines="" />
+    <Shader Include="hydroInflow" Src="Shaders\Hydro.hlsl" Entry="hydroInflow" Profile="cs_6_0" Defines="" />
+    <Shader Include="jetSim" Src="Shaders\Particles.hlsl" Entry="jetSim" Profile="cs_6_0" Defines="-D JET=1" />
+    <Shader Include="jetResolve" Src="Shaders\Particles.hlsl" Entry="jetResolve" Profile="cs_6_0" Defines="-D JET=1" />
+    <Shader Include="starSim" Src="Shaders\Particles.hlsl" Entry="starSim" Profile="cs_6_0" Defines="-D STAR=1" />
+    <Shader Include="lifeSim" Src="Shaders\Particles.hlsl" Entry="lifeSim" Profile="cs_6_0" Defines="-D LIFE=1" />
+    <Shader Include="nebGen" Src="Shaders\Singularity.hlsl" Entry="nebGenCS" Profile="cs_6_0" Defines="-D RT=0" />
+    <Shader Include="nebLight" Src="Shaders\Singularity.hlsl" Entry="nebLightCS" Profile="cs_6_0" Defines="-D RT=0" />
+    <Shader Include="nebErode" Src="Shaders\Singularity.hlsl" Entry="nebErodeCS" Profile="cs_6_0" Defines="-D RT=0" />
+    <Shader Include="nebFlow" Src="Shaders\Singularity.hlsl" Entry="nebFlowCS" Profile="cs_6_0" Defines="-D RT=0" />
+    <Shader Include="solar" Src="Shaders\Solar.hlsl" Entry="solarCS" Profile="cs_6_0" Defines="" />
+    <Shader Include="solarDots" Src="Shaders\Solar.hlsl" Entry="solarDots" Profile="cs_6_0" Defines="" />
+    <Shader Include="solarClear" Src="Shaders\Solar.hlsl" Entry="solarClear" Profile="cs_6_0" Defines="" />
+    <Shader Include="starResolve" Src="Shaders\Particles.hlsl" Entry="starResolve" Profile="cs_6_0" Defines="-D STAR=1" />
+    <Shader Include="deposit" Src="Shaders\Effects.hlsl" Entry="deposit" Profile="cs_6_0" Defines="" />
+    <Shader Include="decay" Src="Shaders\Effects.hlsl" Entry="decay" Profile="cs_6_0" Defines="" />
+    <Shader Include="hotspots" Src="Shaders\Effects.hlsl" Entry="hotspots" Profile="cs_6_0" Defines="" />
+    <Shader Include="srIn" Src="Shaders\Effects.hlsl" Entry="srIn" Profile="cs_6_0" Defines="" />
+    <Shader Include="srOut" Src="Shaders\Effects.hlsl" Entry="srOut" Profile="cs_6_0" Defines="" />
+    <Shader Include="upscale" Src="Shaders\Effects.hlsl" Entry="upscale" Profile="cs_6_0" Defines="" />
+    <Shader Include="bloomDown" Src="Shaders\Effects.hlsl" Entry="bloomDown" Profile="cs_6_0" Defines="" />
+    <Shader Include="bloomUp" Src="Shaders\Effects.hlsl" Entry="bloomUp" Profile="cs_6_0" Defines="" />
+    <Shader Include="composite" Src="Shaders\Effects.hlsl" Entry="composite" Profile="cs_6_0" Defines="" />
+  </ItemGroup>
+  <Target Name="CompileShaders" BeforeTargets="BeforeBuild" Inputs="%(Shader.Src)" Outputs="Shaders\bin\%(Shader.Identity).cso" Condition="Exists('$(DxcExe)')">
+    <MakeDir Directories="Shaders\bin" />
+    <Exec Command="&quot;$(DxcExe)&quot; -T %(Shader.Profile) -E %(Shader.Entry) %(Shader.Defines) -O3 -Fo &quot;Shaders\bin\%(Shader.Identity).cso&quot; &quot;%(Shader.Src)&quot;" />
+  </Target>
+  <Target Name="EmbedShaders" BeforeTargets="PrepareForBuild" DependsOnTargets="CompileShaders">
+    <ItemGroup>
+      <EmbeddedResource Include="Shaders\bin\%(Shader.Identity).cso" LogicalName="PrimSieb.Shaders.%(Shader.Identity).cso" />
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
+    <PackageReference Include="Vortice.Direct3D12" Version="3.8.3" />
+    <PackageReference Include="Vortice.DirectML" Version="3.8.3" />
+    <PackageReference Include="Vortice.DXGI" Version="3.8.3" />
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+  </ItemGroup>
+  <!-- Die Debug-Variante von DirectML wird nicht gebraucht (spart ~ 40 MB) -->
+  <Target Name="DropDmlDebug" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'DirectML.Debug.dll'" />
+    </ItemGroup>
+  </Target>
+</Project>

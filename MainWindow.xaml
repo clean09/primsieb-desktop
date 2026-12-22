@@ -1,0 +1,1473 @@
+﻿<Window x:Class="PrimSieb.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:PrimSieb.Ui"
+        xmlns:sl="clr-namespace:PrimSieb.StarLife"
+        xmlns:so="clr-namespace:PrimSieb.Solar"
+        Title="PrimSieb – Primzahl- &amp; KI-Benchmark" Width="1360" Height="880" MinWidth="1100" MinHeight="720"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}" FontFamily="{DynamicResource UiFont}"
+        WindowStartupLocation="CenterScreen" Icon="PrimSieb.ico">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="SideCol" Width="236"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ================= Navigation ================= -->
+        <Border x:Name="SideBar" Background="{DynamicResource Side}" BorderBrush="{DynamicResource Stroke}" BorderThickness="0,0,1,0" ClipToBounds="True">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,22,0,26">
+                    <Border Width="38" Height="38" CornerRadius="{DynamicResource Rad}" Background="{DynamicResource AccentGrad}">
+                        <TextBlock Text="π" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" FontFamily="{DynamicResource DisplayFont}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-3,0,0"/>
+                    </Border>
+                    <StackPanel x:Name="LogoText" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="PrimSieb" FontSize="17" FontFamily="{DynamicResource DisplayFont}" FontWeight="{DynamicResource DisplayWeight}"/>
+                        <TextBlock Text="Benchmarks &amp; Simulationen" FontSize="11" Foreground="{DynamicResource Muted}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel x:Name="SideFooterHost" DockPanel.Dock="Bottom" Margin="0,0,0,16">
+                    <RadioButton x:Name="NavSettings" Style="{StaticResource NavButton}" Tag="&#xE713;" Content="Einstellungen" Checked="Nav_Checked"
+                                 ToolTip="Erscheinungsbild, Sprache, Sensoren und Technik"/>
+                    <Border x:Name="SideRule" Height="1" Background="{DynamicResource Stroke}" Margin="20,10,16,12"/>
+                    <StackPanel x:Name="SideFooterInner" Margin="20,0,16,0">
+                        <Button x:Name="BtnSide" HorizontalAlignment="Left" Margin="-4,0,0,10" Click="SideToggle_Click"/>
+                        <StackPanel x:Name="SideFooter">
+                            <TextBlock x:Name="SideCpu" Visibility="Collapsed"/>
+                            <TextBlock x:Name="SideGpu" Visibility="Collapsed"/>
+                            <TextBlock x:Name="SideVer" Style="{StaticResource Hint}" FontFamily="{DynamicResource MonoFont}" FontSize="10.5" Foreground="{DynamicResource NavGroupFg}" Margin="0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Seiten: scrollt, wenn das Fenster niedrig ist (sonst verschwinden die unteren Einträge) -->
+                <ScrollViewer x:Name="NavScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="NavStack">
+                    <RadioButton x:Name="NavHome" Style="{StaticResource NavButton}" Tag="&#xE80F;" Content="Start" IsChecked="True" Checked="Nav_Checked"/>
+                    <TextBlock Style="{StaticResource NavGroup}" Text="BENCHMARKS"/>
+                    <RadioButton x:Name="NavPrime" Style="{StaticResource NavButton}" Tag="&#xE9D9;" Content="Primzahlen" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavAi" Style="{StaticResource NavButton}" Tag="&#xE945;" Content="KI-Leistung" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavRam" Style="{StaticResource NavButton}" Tag="&#xE964;" Content="Arbeitsspeicher" Checked="Nav_Checked"
+                                 ToolTip="Arbeitsspeicher: Bandbreite, Latenz, Stabilität"/>
+                    <RadioButton x:Name="NavDisk" Style="{StaticResource NavButton}" Tag="&#xEDA2;" Content="Datenträger" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavMath" Style="{StaticResource NavButton}" Tag="&#xE9F5;" Content="Mathe-Labor" Checked="Nav_Checked"/>
+                    <TextBlock Style="{StaticResource NavGroup}" Text="SIMULATIONEN"/>
+                    <RadioButton x:Name="NavBh" Style="{StaticResource NavButton}" Tag="&#xE706;" Content="Singularität" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavStar" Style="{StaticResource NavButton}" Tag="&#xE9CA;" Content="Sternenleben" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavSolar" Style="{StaticResource NavButton}" Tag="&#xE909;" Content="Sonnensystem" Checked="Nav_Checked"/>
+                    <TextBlock Style="{StaticResource NavGroup}" Text="WERKZEUGE"/>
+                    <RadioButton x:Name="NavCheck" Style="{StaticResource NavButton}" Tag="&#xE9D5;" Content="Systemcheck" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavBoard" Style="{StaticResource NavButton}" Tag="&#xE734;" Content="Bestenliste" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavTest" Style="{StaticResource NavButton}" Tag="&#xE8EF;" Content="Zahl prüfen" Checked="Nav_Checked"/>
+                </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- ================= Telemetrie + Seiten ================= -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Border x:Name="TelBar" Background="{DynamicResource Side}" BorderBrush="{DynamicResource Stroke}" BorderThickness="0,0,0,1" Padding="28,7">
+                <DockPanel>
+                    <Button x:Name="BtnTelHide" DockPanel.Dock="Right" Margin="12,0,-14,0" Click="TelToggle_Click"/>
+                    <TextBlock x:Name="TelSource" DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Visibility="Collapsed"/>
+                    <StackPanel x:Name="TelStack" Orientation="Horizontal" TextElement.FontFamily="{DynamicResource NumFont}">
+                        <TextBlock Text="&#xE950;" FontFamily="{StaticResource Icons}" Foreground="{DynamicResource Cpu}" FontSize="14" VerticalAlignment="Center"/>
+                        <TextBlock Text="CPU" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Cpu}" Margin="6,0,10,0" VerticalAlignment="Center" FontFamily="{DynamicResource UiFont}"/>
+                        <TextBlock x:Name="TelCpuTemp" FontSize="12.5" Width="62" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TelCpuClock" FontSize="12.5" Width="82" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TelCpuPower" FontSize="12.5" Width="66" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TelCpuLoad" FontSize="12.5" Width="86" VerticalAlignment="Center"/>
+                        <Border Width="1" Background="{DynamicResource Stroke}" Margin="8,2,18,2"/>
+                        <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource Icons}" Foreground="{DynamicResource Accent}" FontSize="14" VerticalAlignment="Center"/>
+                        <TextBlock Text="GPU" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" Margin="6,0,10,0" VerticalAlignment="Center" FontFamily="{DynamicResource UiFont}"/>
+                        <TextBlock x:Name="TelGpuTemp" FontSize="12.5" Width="72" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TelGpuClock" FontSize="12.5" Width="82" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TelGpuPower" FontSize="12.5" Width="66" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TelGpuLoad" FontSize="12.5" Width="92" VerticalAlignment="Center"
+                                   ToolTip="Echte GPU-Auslastung laut Treiber (inklusive Compute/OpenCL). Der Task-Manager zeigt standardmäßig nur die „3D“-Last und wirkt deshalb bei Berechnungen fast leer."/>
+                        <TextBlock x:Name="TelGpuFan" FontSize="12.5" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <Grid Grid.Row="1">
+
+            <!-- Start: Kamerafahrt durchs All, darüber Reiter mit Glas-Karten -->
+            <Grid x:Name="PageHome">
+                <ui:SpaceFlight x:Name="HomeSpace"/>
+                <ui:HomeBackdrop x:Name="HomeAlt" Visibility="Collapsed"/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="54,44,54,36" MaxWidth="1500" HorizontalAlignment="Left">
+                        <TextBlock x:Name="HomeTitle" Text="PRIMSIEB" FontSize="58" FontWeight="{DynamicResource HomeTitleWeight}" Foreground="{DynamicResource HomeTitleFg}" FontFamily="{DynamicResource HomeTitleFont}">
+                            <TextBlock.Effect><DropShadowEffect x:Name="HomeTitleGlow" Color="#FF2F9BFF" BlurRadius="34" ShadowDepth="0" Opacity="0.75"/></TextBlock.Effect>
+                        </TextBlock>
+                        <TextBlock x:Name="HomeTagline" Text="Leistung messen. Das Universum simulieren." FontSize="17" Foreground="{DynamicResource HomeSubFg}" Margin="4,0,0,4"/>
+                        <TextBlock x:Name="HomeMachine" FontSize="12.5" Foreground="{DynamicResource Muted}" Margin="4,0,0,26"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+                            <RadioButton x:Name="HomeTabBench" Style="{StaticResource HomeTab}" GroupName="home" Tag="&#xEC4A;" Content="Benchmarks" IsChecked="True" Checked="HomeTab_Changed"/>
+                            <RadioButton x:Name="HomeTabSim" Style="{StaticResource HomeTab}" GroupName="home" Tag="&#xE706;" Content="Simulationen" Checked="HomeTab_Changed"/>
+                            <RadioButton x:Name="HomeTabSys" Style="{StaticResource HomeTab}" GroupName="home" Tag="&#xE950;" Content="System &amp; Ergebnisse" Checked="HomeTab_Changed"/>
+                        </StackPanel>
+
+                        <!-- Benchmarks -->
+                        <StackPanel x:Name="HomePaneBench">
+                            <TextBlock Style="{StaticResource HomeIntro}" Text="Vergleichbare Messungen für Prozessor, Grafikkarte, KI-Einheiten, Speicher und Laufwerke. Ergebnisse landen in der Bestenliste."/>
+                            <WrapPanel x:Name="HomeBenchCards"/>
+                        </StackPanel>
+
+                        <!-- Simulationen -->
+                        <StackPanel x:Name="HomePaneSim" Visibility="Collapsed">
+                            <TextBlock Style="{StaticResource HomeIntro}" Text="Physik zum Anschauen: gekrümmte Raumzeit, Gasströmungen, Sternfresser und Galaxien – alles live auf der Grafikkarte berechnet."/>
+                            <WrapPanel x:Name="HomeSimCards"/>
+                        </StackPanel>
+
+                        <!-- System & Ergebnisse -->
+                        <StackPanel x:Name="HomePaneSys" Visibility="Collapsed">
+                            <Grid Margin="0,0,0,18">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="18"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource GlassBox}" Padding="24">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Caption}" Text="BESTER PRIMZAHL-SCORE"/>
+                                        <TextBlock x:Name="HomeBestPrime" Style="{StaticResource HeroValue}" Text="–" FontSize="40" Margin="0,6,0,0"/>
+                                        <TextBlock x:Name="HomeBestPrimeSub" Style="{StaticResource Hint}" FontSize="12.5" Text="Noch kein gültiger Lauf"/>
+                                        <Button Style="{StaticResource AccentButton}" Tag="&#xE768;" Content="Primzahl-Benchmark" Margin="0,18,0,0"
+                                                HorizontalAlignment="Left" Click="HomeStartPrime_Click"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" Style="{StaticResource GlassBox}" Padding="24">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Caption}" Foreground="{DynamicResource Ai}" Text="BESTER KI-SCORE (FP16)"/>
+                                        <TextBlock x:Name="HomeBestAi" Style="{StaticResource HeroValue}" Text="–" FontSize="40" Margin="0,6,0,0"/>
+                                        <TextBlock x:Name="HomeBestAiSub" Style="{StaticResource Hint}" FontSize="12.5" Text="Noch kein KI-Lauf"/>
+                                        <Button Style="{StaticResource AccentButton}" Background="{DynamicResource AiGrad}" Tag="&#xE945;"
+                                                Content="KI-Benchmark" Margin="0,18,0,0" HorizontalAlignment="Left" Click="HomeStartAi_Click"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <TextBlock Style="{StaticResource H2}" Text="Hardware"/>
+                            <WrapPanel x:Name="HomeHw"/>
+
+                            <TextBlock Style="{StaticResource H2}" Text="Primzahlen – Bestwerte je Gerät" Margin="0,14,0,10"/>
+                            <UniformGrid x:Name="HomeBest" Columns="3"/>
+                            <TextBlock Style="{StaticResource H2}" Text="Weitere Bestwerte" Margin="0,8,0,10"/>
+                            <UniformGrid x:Name="HomeMath" Columns="3"/>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- Sternenleben -->
+            <sl:StarLifePage x:Name="PageStar" Visibility="Collapsed"/>
+            <so:SolarPage x:Name="PageSolar" Visibility="Collapsed"/>
+
+            <!-- Primzahlen -->
+            <Grid x:Name="PagePrime" Margin="36,24,36,24" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel Margin="0,0,0,18">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnStop" Style="{StaticResource StopButton}" Tag="&#xE71A;" Content="Stopp" Margin="0,0,10,0"
+                                IsEnabled="False" Click="Stop_Click"/>
+                        <Button x:Name="BtnStart" Style="{StaticResource AccentButton}" Tag="&#xE768;" Content="Start" Click="Start_Click"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource H1}" Text="Primzahlen"/>
+                            <Button Style="{StaticResource HelpButton}" Tag="prime" Click="Help_Click" Margin="12,2,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="PrimeStatus" Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,0" Text="Bereit."/>
+                    </StackPanel>
+                </DockPanel>
+
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="330"/>
+                        <ColumnDefinition Width="18"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Einstellungen -->
+                    <Border Style="{StaticResource CardBox}" Padding="0">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="PrimeSettings" Margin="18,14,18,18">
+                                <TextBlock Style="{StaticResource Label}" Text="Modus" Margin="0,0,0,5"/>
+                                <Border Style="{StaticResource SegBox}">
+                                    <UniformGrid Columns="3">
+                                        <RadioButton x:Name="ModeBench" Style="{StaticResource Seg}" GroupName="mode" Content="Benchmark" Checked="Mode_Changed"/>
+                                        <RadioButton x:Name="ModeInf" Style="{StaticResource Seg}" GroupName="mode" Content="Unendlich" Checked="Mode_Changed"/>
+                                        <RadioButton x:Name="ModeRange" Style="{StaticResource Seg}" GroupName="mode" Content="Bereich" Checked="Mode_Changed"/>
+                                    </UniformGrid>
+                                </Border>
+
+                                <TextBlock Style="{StaticResource Label}" Text="Gerät"/>
+                                <Border Style="{StaticResource SegBox}">
+                                    <UniformGrid Columns="3">
+                                        <RadioButton x:Name="DevCpu" Style="{StaticResource Seg}" GroupName="dev" Content="CPU" Checked="Mode_Changed"/>
+                                        <RadioButton x:Name="DevGpu" Style="{StaticResource Seg}" GroupName="dev" Content="GPU" Checked="Mode_Changed"/>
+                                        <RadioButton x:Name="DevHybrid" Style="{StaticResource Seg}" GroupName="dev" Content="Hybrid" Checked="Mode_Changed"/>
+                                    </UniformGrid>
+                                </Border>
+
+                                <StackPanel x:Name="PanelGpuSel">
+                                    <TextBlock Style="{StaticResource Label}" Text="Grafikkarte (OpenCL)"/>
+                                    <ComboBox x:Name="CbClDevice"/>
+                                </StackPanel>
+
+                                <StackPanel x:Name="PanelThreads">
+                                    <DockPanel Margin="0,12,0,5">
+                                        <TextBlock x:Name="ThreadsVal" DockPanel.Dock="Right" FontWeight="SemiBold" FontSize="12"/>
+                                        <TextBlock Text="CPU-Threads" FontSize="12" Foreground="{DynamicResource Sub}"/>
+                                    </DockPanel>
+                                    <Slider x:Name="SlThreads" Minimum="1" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True"
+                                            ValueChanged="Slider_Changed"/>
+                                </StackPanel>
+
+                                <TextBlock Style="{StaticResource Label}" Text="Segmentgröße (Zahlen je Arbeitspaket)"/>
+                                <ComboBox x:Name="CbSeg"/>
+
+                                <!-- Benchmark -->
+                                <StackPanel x:Name="PanelBench">
+                                    <TextBlock Style="{StaticResource Label}" Text="Dauer"/>
+                                    <Border Style="{StaticResource SegBox}">
+                                        <UniformGrid Columns="2">
+                                            <RadioButton x:Name="DurStd" Style="{StaticResource Seg}" GroupName="dur" Content="Standard · 3:00" IsChecked="True" Checked="Mode_Changed"/>
+                                            <RadioButton x:Name="DurShort" Style="{StaticResource Seg}" GroupName="dur" Content="Kurztest · 0:30" Checked="Mode_Changed"/>
+                                        </UniformGrid>
+                                    </Border>
+                                    <TextBlock Style="{StaticResource Hint}"
+                                               Text="Punkte werden jede Sekunde aufaddiert: 1 Punkt = 1 Mrd. geprüfte Zahlen. Gewertet wird nur der Standardlauf (3 Minuten, Start bei 2, alle Kontrollwerte π(10⁸), π(10⁹) … richtig). Vorher läuft ein Warm-up."/>
+                                </StackPanel>
+
+                                <!-- Bereich -->
+                                <StackPanel x:Name="PanelRange">
+                                    <TextBlock Style="{StaticResource Label}" Text="Von"/>
+                                    <TextBox x:Name="TbFrom"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="Bis (einschließlich)"/>
+                                    <TextBox x:Name="TbTo"/>
+                                    <TextBlock Style="{StaticResource Hint}" Text="Auch 1e12 oder 10^12 möglich."/>
+                                    <CheckBox x:Name="CkSavePrimes" Content="Primzahlen in Textdatei speichern" Margin="0,10,0,0"/>
+                                </StackPanel>
+
+                                <!-- Unendlich -->
+                                <StackPanel x:Name="PanelInf">
+                                    <CheckBox x:Name="CkCheckpoint" Content="Checkpoint schreiben" Margin="0,14,0,0"/>
+                                    <CheckBox x:Name="CkResume" Content="Vom Checkpoint fortsetzen" Margin="0,6,0,0"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="Checkpoint-Intervall (Sekunden)"/>
+                                    <TextBox x:Name="TbCpInt"/>
+                                    <TextBlock x:Name="CpInfo" Style="{StaticResource Hint}"/>
+                                </StackPanel>
+
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- Live -->
+                    <Grid Grid.Column="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Border Style="{StaticResource CardBox}" Padding="24,18" Margin="0,0,0,10" Background="{DynamicResource HeroGrad}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource Caption}" Text="PUNKTE  ·  1 PUNKT = 1 MRD. GEPRÜFTE ZAHLEN"/>
+                                        <Border x:Name="PhasePill" Style="{StaticResource Pill}" Margin="12,0,0,0" Visibility="Collapsed">
+                                            <TextBlock x:Name="PhaseText" FontSize="11" Foreground="{DynamicResource Text}"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock x:Name="HeroAvg" Style="{StaticResource HeroValue}" Text="–"/>
+                                    <TextBlock x:Name="HeroScore" Style="{StaticResource Hint}" FontSize="12.5" Margin="0,0,0,0"
+                                               Text="Ø geprüfte Zahlen pro Sekunde über den ganzen Lauf"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="190">
+                                    <TextBlock Style="{StaticResource TileTitle}" Text="Aktuell (letzte 2 s)"/>
+                                    <TextBlock x:Name="HeroCur" Style="{StaticResource TileValue}" Text="–"/>
+                                    <TextBlock Style="{StaticResource TileTitle}" Text="Spitze" Margin="0,10,0,0"/>
+                                    <TextBlock x:Name="HeroPeak" Style="{StaticResource TileValue}" Text="–"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,-10,0">
+                            <Border Style="{StaticResource Tile}"><StackPanel><TextBlock Style="{StaticResource TileTitle}" Text="Geprüft bis"/><TextBlock x:Name="TNumbers" Style="{StaticResource TileValue}" Text="–"/></StackPanel></Border>
+                            <Border Style="{StaticResource Tile}"><StackPanel><TextBlock Style="{StaticResource TileTitle}" Text="Primzahlen gefunden"/><TextBlock x:Name="TCount" Style="{StaticResource TileValue}" Text="–"/></StackPanel></Border>
+                            <Border Style="{StaticResource Tile}"><StackPanel><TextBlock Style="{StaticResource TileTitle}" Text="Letzte Primzahl"/><TextBlock x:Name="TLast" Style="{StaticResource TileValue}" Text="–"/></StackPanel></Border>
+                            <Border Style="{StaticResource Tile}"><StackPanel><TextBlock Style="{StaticResource TileTitle}" Text="Laufzeit"/><TextBlock x:Name="TTime" Style="{StaticResource TileValue}" Text="–"/></StackPanel></Border>
+                            <Border Style="{StaticResource Tile}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource TileTitle}" Text="Anteil CPU / GPU"/>
+                                    <TextBlock x:Name="TShare" Style="{StaticResource TileValue}" Text="–"/>
+                                    <Grid Height="4" Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition x:Name="ShareCpuCol" Width="1*"/>
+                                            <ColumnDefinition x:Name="ShareGpuCol" Width="1*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Background="{DynamicResource Cpu}" CornerRadius="2,0,0,2"/>
+                                        <Border Grid.Column="1" Background="{DynamicResource Accent}" CornerRadius="0,2,2,0"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Tile}"><StackPanel><TextBlock Style="{StaticResource TileTitle}" Text="Kontrollwerte π(10ⁿ)"/><TextBlock x:Name="TChecks" Style="{StaticResource TileValue}" Text="–"/></StackPanel></Border>
+                        </UniformGrid>
+
+                        <Border Grid.Row="2" Style="{StaticResource CardBox}" Padding="14,10" Margin="0,0,0,10">
+                            <ui:RateChart x:Name="PrimeChart" Title="Geschwindigkeit" CurLabel="aktuell (2 s)" AvgLabel="Durchschnitt" Unit="Zahlen/s"/>
+                        </Border>
+
+                        <Border Grid.Row="3" Style="{StaticResource CardBox}" Padding="14,10">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock x:Name="ProgText" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource Sub}"/>
+                                    <TextBlock Text="Protokoll" FontSize="12" Foreground="{DynamicResource Sub}"/>
+                                </DockPanel>
+                                <ProgressBar x:Name="Prog" Height="4" Margin="0,6,0,8" Maximum="1"/>
+                                <TextBox x:Name="LogBox" Height="118" IsReadOnly="True" FontFamily="{DynamicResource MonoFont}" FontSize="12"
+                                         VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap" BorderThickness="0"
+                                         Background="{DynamicResource Card2}"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- KI-Leistung -->
+            <Grid x:Name="PageAi" Margin="36,24,36,24" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel Margin="0,0,0,18">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnAiStop" Style="{StaticResource StopButton}" Tag="&#xE71A;" Content="Stopp" Margin="0,0,10,0"
+                                IsEnabled="False" Click="AiStop_Click"/>
+                        <Button x:Name="BtnAiStart" Style="{StaticResource AccentButton}" Background="{DynamicResource AiGrad}"
+                                Tag="&#xE768;" Content="Start" Click="AiStart_Click"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource H1}" Text="KI-Leistung"/>
+                            <Button Style="{StaticResource HelpButton}" Tag="ai" Click="Help_Click" Margin="12,2,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="AiStatus" Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,0"
+                                   Text="Matrix-Multiplikation (GEMM) über DirectML – nutzt XMX, Tensor Cores bzw. AMD-Matrixkerne."/>
+                    </StackPanel>
+                </DockPanel>
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="330"/>
+                        <ColumnDefinition Width="18"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource CardBox}" Padding="0">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="AiSettings" Margin="18,14,18,18">
+                                <TextBlock Style="{StaticResource Label}" Text="Gerät (GPU über DirectML oder CPU)" Margin="0,0,0,5"/>
+                                <ComboBox x:Name="CbAiAdapter"/>
+                                <TextBlock Style="{StaticResource Label}" Text="Test"/>
+                                <Border Style="{StaticResource SegBox}">
+                                    <UniformGrid Columns="2">
+                                        <RadioButton x:Name="AiModeMatrix" Style="{StaticResource Seg}" GroupName="aim" Content="Matrix-Durchsatz" IsChecked="True" Checked="AiMode_Changed"/>
+                                        <RadioButton x:Name="AiModeArt" Style="{StaticResource Seg}" GroupName="aim" Content="Bildgenerierung" Checked="AiMode_Changed"/>
+                                    </UniformGrid>
+                                </Border>
+                                <StackPanel x:Name="AiMatrixPanel">
+                                <TextBlock Style="{StaticResource Label}" Text="Matrixgröße (N × N)"/>
+                                    <ComboBox x:Name="CbAiSize"/>
+                                    <DockPanel Margin="0,12,0,5">
+                                    <TextBlock x:Name="AiDurVal" DockPanel.Dock="Right" FontWeight="SemiBold" FontSize="12"/>
+                                    <TextBlock Text="Dauer je Test" FontSize="12" Foreground="{DynamicResource Sub}"/>
+                                    </DockPanel>
+                                    <Slider x:Name="SlAiDur" Minimum="3" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Slider_Changed"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="Genauigkeit"/>
+                                    <CheckBox x:Name="CkFp16" Content="FP16 (KI-Standard, ergibt den KI-Score)"/>
+                                    <CheckBox x:Name="CkFp32" Content="FP32" Margin="0,6,0,0"/>
+                                    <CheckBox x:Name="CkInt8" Content="INT8 (Inferenz)" Margin="0,6,0,0"/>
+                                    <CheckBox x:Name="CkShader" Content="Vergleich ohne KI-Kerne / ohne SIMD" Margin="0,14,0,0"/>
+                                </StackPanel>
+                                <StackPanel x:Name="AiArtPanel" Visibility="Collapsed">
+                                    <TextBlock Style="{StaticResource Label}" Text="Bildgröße"/>
+                                    <ComboBox x:Name="CbArtRes"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="Netzgröße (Schichten × Neuronen)"/>
+                                    <ComboBox x:Name="CbArtNet"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="Dauer"/>
+                                    <ComboBox x:Name="CbArtSec"/>
+                                    <Button Style="{StaticResource GhostButton}" Tag="&#xE8B1;" Content="Neues Motiv" Margin="0,14,0,0" HorizontalAlignment="Left" Click="ArtNewSeed_Click"/>
+                                    <Expander Style="{StaticResource Section}" Header="So funktioniert's" Margin="0,14,0,0">
+                                        <StackPanel>
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="Echtes neuronales Netz (CPPN): Für jedes Pixel werden Koordinaten-Merkmale durch mehrere vollständig verbundene Schichten mit tanh geschickt – dieselbe Rechenart wie bei KI-Inferenz (FP16-Matrixmultiplikation auf XMX / Tensor Cores). Es erzeugt abstrakte, fließende Kunst, kein Text-zu-Bild."/>
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="Kontrolle: 64 zufällige Pixel werden auf der CPU in doppelter Genauigkeit nachgerechnet."/>
+                                        </StackPanel>
+                                    </Expander>
+                                </StackPanel>
+                                <Expander Style="{StaticResource Section}" Header="So funktioniert's" Margin="0,14,0,0">
+                                    <StackPanel>
+                                    <TextBlock Style="{StaticResource Hint}"
+                                               Text="Warum getrennt vom Primzahl-Score? KI-Kerne (XMX / Tensor / WMMA) können nur kleine Matrizen mit geringer Genauigkeit multiplizieren und aufsummieren. Das Sieb besteht aus Bit-Operationen und Speicherzugriffen – dafür bringen sie nichts. Deshalb gibt es einen eigenen KI-Score in TFLOPS."/>
+                                    <TextBlock Style="{StaticResource Hint}"
+                                               Text="Jedes Ergebnis wird mit 256 Stichproben gegen die CPU geprüft. In die Bestenliste kommen nur geprüfte Läufe mit mindestens 10 s je Test."/>
+                                    </StackPanel>
+                                </Expander>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+
+                    <Grid Grid.Column="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Border Style="{StaticResource CardBox}" Padding="24,18" Margin="0,0,0,10" Background="{DynamicResource AiHeroGrad}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock x:Name="AiHeroTitle" Style="{StaticResource Caption}" Foreground="{DynamicResource Ai}" Text="KI-SCORE · FP16 MIT KI-KERNEN"/>
+                                    <TextBlock x:Name="AiHero" Style="{StaticResource HeroValue}" Text="–"/>
+                                    <TextBlock x:Name="AiHeroSub" Style="{StaticResource Hint}" FontSize="12.5" Text="Billionen Rechenoperationen pro Sekunde (Ø über die Testdauer)"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="190">
+                                    <TextBlock Style="{StaticResource TileTitle}" Text="Aktueller Test"/>
+                                    <TextBlock x:Name="AiCurTest" Style="{StaticResource TileValue}" Text="–"/>
+                                    <TextBlock Style="{StaticResource TileTitle}" Text="Momentan" Margin="0,10,0,0"/>
+                                    <TextBlock x:Name="AiCurVal" Style="{StaticResource TileValue}" Text="–"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="ArtView" Grid.Row="1" Grid.RowSpan="2" Background="#FF050608" CornerRadius="{DynamicResource Rad}" BorderBrush="{DynamicResource Stroke}"
+                                BorderThickness="1" ClipToBounds="True" Visibility="Collapsed">
+                            <Grid>
+                                <Image x:Name="ArtImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                <TextBlock x:Name="ArtOverlay" Margin="12,10" FontFamily="{DynamicResource MonoFont}" FontSize="12" Foreground="#DDFFFFFF"
+                                           HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="AiChartBox" Grid.Row="1" Style="{StaticResource CardBox}" Padding="14,10" Margin="0,0,0,10" Height="170">
+                            <Grid>
+                                <ui:RateChart x:Name="AiChart" Unit="Billionen Op./s" MioScale="False" Title="Rechenleistung" CurLabel="momentan" ShowAvg="False"/>
+                                <ProgressBar x:Name="AiProg" Height="3" VerticalAlignment="Bottom" Maximum="1"/>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="AiResultsBox" Grid.Row="2" Style="{StaticResource CardBox}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Style="{StaticResource H2}" Text="Ergebnisse"/>
+                                <Grid>
+                                    <TextBlock x:Name="AiEmpty" Style="{StaticResource Hint}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                                               Text="Noch keine Messung. „Start“ misst jede gewählte Genauigkeit nacheinander –&#x0a;die Ergebnisse erscheinen hier mit Vergleich zur Rechnung ohne KI-Kerne."/>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <StackPanel x:Name="AiResults"/>
+                                    </ScrollViewer>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- Bestenliste -->
+            <Grid x:Name="PageBoard" Margin="36,24,36,24" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel Margin="0,0,0,16">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Tag="&#xE72C;" Content="Aktualisieren"
+                            VerticalAlignment="Center" Click="BoardRefresh_Click"/>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H1}" Text="Bestenliste"/>
+                        <TextBlock Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,0" Text="Alle gültigen Läufe dieses Rechners, die besten zuerst."/>
+                        <TextBlock x:Name="BoardPath" Style="{StaticResource Hint}" FontSize="11.5" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+                <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+                    <Border Style="{StaticResource SegBox}" Margin="0,0,14,6">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="BkPrime" Style="{StaticResource Seg}" GroupName="bk" Content="Primzahlen" Width="104" IsChecked="True" Checked="BoardFilter_Changed"/>
+                            <RadioButton x:Name="BkAi" Style="{StaticResource Seg}" GroupName="bk" Content="KI" Width="64" Checked="BoardFilter_Changed"/>
+                            <RadioButton x:Name="BkPi" Style="{StaticResource Seg}" GroupName="bk" Content="π" Width="56" Checked="BoardFilter_Changed"/>
+                            <RadioButton x:Name="BkFib" Style="{StaticResource Seg}" GroupName="bk" Content="Fibonacci" Width="96" Checked="BoardFilter_Changed"/>
+                            <RadioButton x:Name="BkNBody" Style="{StaticResource Seg}" GroupName="bk" Content="N-Körper" Width="92" Checked="BoardFilter_Changed"/>
+                            <RadioButton x:Name="BkCollatz" Style="{StaticResource Seg}" GroupName="bk" Content="Collatz" Width="84" Checked="BoardFilter_Changed"/>
+                            <RadioButton x:Name="BkBh" Style="{StaticResource Seg}" GroupName="bk" Content="Singularität" Width="104" Checked="BoardFilter_Changed"/>
+                            <RadioButton x:Name="BkDisk" Style="{StaticResource Seg}" GroupName="bk" Content="Datenträger" Width="104" Checked="BoardFilter_Changed"/>
+                            <RadioButton x:Name="BkRam" Style="{StaticResource Seg}" GroupName="bk" Content="RAM" Width="64" Checked="BoardFilter_Changed"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SegBox}" Margin="0,0,0,6">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="BfAll" Style="{StaticResource Seg}" GroupName="bf" Content="Alle" Width="64" IsChecked="True" Checked="BoardFilter_Changed"/>
+                            <RadioButton x:Name="BfCpu" Style="{StaticResource Seg}" GroupName="bf" Content="CPU" Width="64" Checked="BoardFilter_Changed"/>
+                            <RadioButton x:Name="BfGpu" Style="{StaticResource Seg}" GroupName="bf" Content="GPU" Width="64" Checked="BoardFilter_Changed"/>
+                            <RadioButton x:Name="BfHybrid" Style="{StaticResource Seg}" GroupName="bf" Content="Hybrid" Width="72" Checked="BoardFilter_Changed"/>
+                        </StackPanel>
+                    </Border>
+                </WrapPanel>
+                <Border Grid.Row="2" Style="{StaticResource CardBox}" Padding="0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="BoardRows" Margin="6"/>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            <!-- Zahl prüfen -->
+            <Grid x:Name="PageTest" Margin="36,24,36,24" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <StackPanel Margin="0,0,0,18">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource H1}" Text="Zahl prüfen"/>
+                        <Button Style="{StaticResource HelpButton}" Tag="prime" Click="Help_Click" Margin="12,2,0,0"/>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,0"
+                               Text="Einzelne große Zahlen mit Miller-Rabin, Mersenne-Zahlen 2^p − 1 mit Lucas-Lehmer."/>
+                </StackPanel>
+                <Border Grid.Row="1" Style="{StaticResource CardBox}" Margin="0,0,0,14" Padding="22,20" Background="{DynamicResource HeroGrad}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Caption}" Text="ZAHL ODER AUSDRUCK" Margin="0,0,0,8"/>
+                        <DockPanel>
+                            <Button x:Name="BtnTest" DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Tag="&#xE73E;" Content="Prüfen"
+                                    Margin="12,0,0,0" Padding="26,14" Click="Test_Click"/>
+                            <TextBox x:Name="TbTest" FontSize="28" FontFamily="{DynamicResource NumFont}" Padding="10,6" VerticalContentAlignment="Center" KeyDown="TbTest_KeyDown"/>
+                        </DockPanel>
+                        <WrapPanel x:Name="TestExamples" Margin="0,12,0,0">
+                            <TextBlock Style="{StaticResource Hint}" Text="Beispiele:" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource Hint}" Text="M = Mersenne-Exponent: M127 prüft 2^127 − 1 mit Lucas-Lehmer. Alles andere mit Miller-Rabin."/>
+                        <ProgressBar x:Name="TestProg" Height="3" Margin="0,10,0,0" Maximum="1" Visibility="Hidden"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="2" Style="{StaticResource CardBox}" Padding="0">
+                    <Grid>
+                        <TextBlock x:Name="TestEmpty" Style="{StaticResource Hint}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                                   Text="Noch nichts geprüft – Zahl eingeben und Enter drücken.&#x0a;Die Ergebnisse sammeln sich hier, das neueste oben."/>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="TestRows" Margin="6"/>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Einstellungen: Erscheinungsbild, Sprache, Sensoren, Technik -->
+            <ScrollViewer x:Name="PageSettings" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                <StackPanel Margin="36,24,36,28" MaxWidth="1180" HorizontalAlignment="Left">
+                    <TextBlock Style="{StaticResource H1}" Text="Einstellungen"/>
+                    <TextBlock Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,20" Text="Wie PrimSieb aussieht und spricht, welche Sensoren es liest – und wie es innen funktioniert."/>
+
+                    <TextBlock Style="{StaticResource H2}" Text="Erscheinungsbild"/>
+                    <TextBlock Style="{StaticResource Hint}" FontSize="12.5" Margin="0,-4,0,12"
+                               Text="Jedes Design färbt die ganze Oberfläche – Karten, Diagramme, Hardware-Pläne und den Hintergrund der Startseite. Umschalten wirkt sofort."/>
+                    <WrapPanel x:Name="ThemeCards" Margin="0,0,0,6"/>
+                    <Border Style="{StaticResource CardBox}" Margin="0,0,14,14">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Hint}" Margin="16,0,0,0" VerticalAlignment="Center" MaxWidth="420"
+                                       Text="Strg+K öffnet in jedem Aufbau das Register mit allen Seiten, Strg+Bild↑/↓ blättert."/>
+                            <TextBlock Style="{StaticResource H2}" Text="Aufbau" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                            <Border Style="{StaticResource SegBox}" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="LySide" Style="{StaticResource Seg}" GroupName="ly" Tag="&#xE700;" Content="Seitenleiste" Width="140" Checked="Layout_Changed"
+                                                 ToolTip="Navigation links, Sensoren oben – alles auf einen Blick"/>
+                                    <RadioButton x:Name="LyTop" Style="{StaticResource Seg}" GroupName="ly" Tag="&#xE8A9;" Content="Kopfleiste" Width="130" Checked="Layout_Changed"
+                                                 ToolTip="Schlanke Leiste oben mit Gruppen-Menüs, volle Breite für die Seiten, Sensoren unten"/>
+                                    <RadioButton x:Name="LyChapter" Style="{StaticResource Seg}" GroupName="ly" Tag="&#xE8F1;" Content="Kapitel" Width="120" Checked="Layout_Changed"
+                                                 ToolTip="Schmale Schiene mit Kapitelnummer, Register in großer Schrift – Seiten blättern wie Kapitel"/>
+                                </StackPanel>
+                            </Border>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardBox}" Margin="0,0,14,14">
+                        <DockPanel>
+                            <CheckBox x:Name="CkIntro" DockPanel.Dock="Right" Content="Intro beim Start" VerticalAlignment="Center" Click="MotionSetting_Changed"
+                                      ToolTip="Logo und Primzahl-Zähler für knapp zwei Sekunden – Klick oder Taste überspringt"/>
+                            <TextBlock Style="{StaticResource H2}" Text="Bewegung" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                            <Border Style="{StaticResource SegBox}" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="MoOff" Style="{StaticResource Seg}" GroupName="mo" Content="Aus" Width="80" Checked="MotionSetting_Changed"/>
+                                    <RadioButton x:Name="MoCalm" Style="{StaticResource Seg}" GroupName="mo" Content="Ruhig" Width="80" Checked="MotionSetting_Changed"
+                                                 ToolTip="Nur weiche Überblendungen"/>
+                                    <RadioButton x:Name="MoFull" Style="{StaticResource Seg}" GroupName="mo" Content="Voll" Width="80" Checked="MotionSetting_Changed"
+                                                 ToolTip="Kamerafahrten, Warp, entschlüsselnde Labels, Lichtkegel"/>
+                                </StackPanel>
+                            </Border>
+                        </DockPanel>
+                    </Border>
+
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="14"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource CardBox}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource H2}" Text="Sprache / Language"/>
+                                <ComboBox x:Name="CbLang" HorizontalAlignment="Left" MinWidth="260"/>
+                                <TextBlock x:Name="LangHint" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource CardBox}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource H2}" Text="Speicherort"/>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Tag="&#xE8B7;" Content="" Padding="13,9,5,9"
+                                            Margin="8,0,0,0" Click="PickDir_Click" ToolTip="Ordner wählen"/>
+                                    <TextBox x:Name="TbDir" LostFocus="TbDir_LostFocus" ToolTip="Hier landen Bestenliste (scores.jsonl), Checkpoint und gespeicherte Zahlen"/>
+                                </DockPanel>
+                                <TextBlock x:Name="FilesInfo" Style="{StaticResource Hint}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <Border Style="{StaticResource CardBox}" Margin="0,0,0,14">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
+                                <Button x:Name="BtnAdmin" Style="{StaticResource GhostButton}" Tag="&#xE7EF;" Content="Als Administrator neu starten"
+                                        Click="Admin_Click" Margin="0,0,0,8"/>
+                                <Button x:Name="BtnPawnIo" Style="{StaticResource GhostButton}" Tag="&#xE774;" Content="PawnIO-Treiber (Webseite)" Click="PawnIo_Click"/>
+                                <CheckBox x:Name="CkAlwaysAdmin" Content="Immer mit Adminrechten starten" Margin="0,10,0,0" Click="AlwaysAdmin_Click"
+                                          ToolTip="PrimSieb fragt beim Start per Windows-Abfrage nach Administratorrechten – dann wird auch die CPU-Temperatur angezeigt"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource H2}" Text="Sensoren"/>
+                                <StackPanel x:Name="HomeSensors"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBox}" Margin="0,0,0,14">
+                        <Expander Style="{StaticResource Section}" Header="Technik im Detail – wie PrimSieb rechnet" Margin="0">
+                            <StackPanel x:Name="InfoText"/>
+                        </Expander>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Singularität -->
+            <Grid x:Name="PageBh" Margin="36,24,36,24" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Margin="0,0,16,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource H1}" Text="Singularität" VerticalAlignment="Center"/>
+                            <Button Style="{StaticResource HelpButton}" Tag="bh" Click="Help_Click" Margin="12,2,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="BhStatus" Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap"
+                                   Text="Schwarzes Loch mit volumetrischer Akkretionsscheibe – jeder Lichtstrahl folgt der gekrümmten Raumzeit."/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnBhStop" Style="{StaticResource StopButton}" Tag="&#xE71A;" Content="Stopp" Margin="0,0,10,0"
+                                IsEnabled="False" Click="BhStop_Click"/>
+                        <Button x:Name="BtnBhEndless" Style="{StaticResource AccentButton}" Tag="&#xE768;" Content="Erkunden"
+                                Click="BhEndless_Click" ToolTip="Die gewählte Szene starten: frei umschauen, alle Einstellungen live änderbar"/>
+                    </StackPanel>
+                    <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,14,0,0">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="BtnBhLaser" Style="{StaticResource GhostButton}" Tag="&#xE707;" Content="Laser" Margin="0,0,8,0" Padding="16,8"
+                                    Click="BhLaser_Click" ToolTip="Die Maus wird zum Laser – Licht wird von der Schwerkraft gebogen"/>
+                            <Button x:Name="BtnBhMeteor" Style="{StaticResource GhostButton}" Tag="&#xE945;" Content="Meteor" Margin="0,0,8,0" Padding="16,8"
+                                    Click="BhMeteor_Click" ToolTip="Klick in das Bild schießt einen Meteoriten in Richtung Mauszeiger"/>
+                            <Button Style="{StaticResource GhostButton}" Tag="&#xE740;" Content="Vollbild" Padding="16,8" Click="BhFullscreen_Click"/>
+                        </StackPanel>
+                        <!-- Szene: die wichtigste Wahl -->
+                        <Border Style="{StaticResource SegBox}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="BhSceneHole" Style="{StaticResource Seg}" GroupName="bhs" Tag="&#xEA3A;" Content="Schwarzes Loch" IsChecked="True" Checked="BhScene_Changed"
+                                             ToolTip="Schwarzes Loch mit volumetrischer Akkretionsscheibe, Jets, Meteoriten und Asteroidengürtel"/>
+                                <RadioButton x:Name="BhSceneGiant" Style="{StaticResource Seg}" GroupName="bhs" Tag="&#xE706;" Content="Riesenstern" Checked="BhScene_Changed"
+                                             ToolTip="Das Loch frisst einen roten oder blauen Überriesen – vom Gasstrom bis zur Spaghettifizierung"/>
+                                <RadioButton x:Name="BhScenePulsar" Style="{StaticResource Seg}" GroupName="bhs" Tag="&#xE9CA;" Content="Pulsar Lich" Checked="BhScene_Changed"
+                                             ToolTip="PSR B1257+12: Neutronenstern mit Magnetosphäre, Strahlkegeln und drei Planeten"/>
+                            </StackPanel>
+                        </Border>
+                    </DockPanel>
+                </Grid>
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="300"/>
+                        <ColumnDefinition Width="18"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="BhSettingsCard" Style="{StaticResource CardBox}" Padding="0">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="BhSettings" Margin="14,8,14,16">
+
+                                <!-- ===================== Szene (je nach Wahl oben) ===================== -->
+                                <Expander x:Name="BhSecScene" Style="{StaticResource Section}" Header="Schwarzes Loch" IsExpanded="True" Margin="0">
+                                    <StackPanel>
+                                        <StackPanel x:Name="BhHolePanel">
+                                            <TextBlock Style="{StaticResource Label}" Text="Voreinstellung" Margin="0,4,0,5"/>
+                                            <Border Style="{StaticResource SegBox}">
+                                                <UniformGrid Columns="3">
+                                                    <RadioButton x:Name="BhPresetStd" Style="{StaticResource Seg}" GroupName="bhp" Content="Standard" IsChecked="True" Checked="BhPresetStd_Click"/>
+                                                    <RadioButton x:Name="BhPresetGarg" Style="{StaticResource Seg}" GroupName="bhp" Content="Gargantua" Checked="BhPresetGargantua_Click"
+                                                                 ToolTip="Wie im Film Interstellar: fast maximal rotierendes Kerr-Loch, Film-Look ohne Doppler, flacher Blickwinkel"/>
+                                                    <RadioButton x:Name="BhPresetOwn" Style="{StaticResource Seg}" GroupName="bhp" Content="Eigene"
+                                                                 ToolTip="Wird automatisch gewählt, sobald du etwas selbst einstellst"/>
+                                                </UniformGrid>
+                                            </Border>
+                                        </StackPanel>
+                                        <StackPanel x:Name="BhGiantPanel" Visibility="Collapsed">
+                                            <Border Style="{StaticResource SegBox}" Margin="0,4,0,0">
+                                                <UniformGrid Columns="2">
+                                                    <RadioButton x:Name="BhGiantRed" Style="{StaticResource Seg}" GroupName="bhg" Content="Roter Riese" IsChecked="True" Checked="BhGiantKind_Changed"
+                                                                 ToolTip="Kühler Überriese wie Beteigeuze (3300 K): riesige Konvektionszellen, füllt seine Roche-Grenze ganz – Gas strömt als dünner Strahl über L1"/>
+                                                    <RadioButton x:Name="BhGiantBlue" Style="{StaticResource Seg}" GroupName="bhg" Content="Blauer Riese" Checked="BhGiantKind_Changed"
+                                                                 ToolTip="Heißer Überriese wie HDE 226868 bei Cygnus X-1 (27 000 K): glatte Oberfläche, das Loch saugt seinen Sternwind ab"/>
+                                                </UniformGrid>
+                                            </Border>
+                                            <DockPanel Margin="0,12,0,5">
+                                                <TextBlock x:Name="BhGiantProgVal" DockPanel.Dock="Right" FontWeight="SemiBold" FontSize="12"/>
+                                                <TextBlock Text="Ablauf" FontSize="12" Foreground="{DynamicResource Sub}"/>
+                                            </DockPanel>
+                                            <Slider x:Name="SlGiantProg" Minimum="0" Maximum="100" Value="0" ValueChanged="BhGiantProg_Changed"/>
+                                            <TextBlock x:Name="BhGiantPhase" Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                            <Grid Margin="0,8,0,0">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <CheckBox x:Name="CkGiantAuto" Content="Läuft ab" IsChecked="True" VerticalAlignment="Center" Click="BhGiantAuto_Click"/>
+                                                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="Von vorn" Padding="0,7" Click="BhGiantRestart_Click"/>
+                                            </Grid>
+                                            <DockPanel Margin="0,12,0,5">
+                                                <TextBlock x:Name="BhGiantSpeedVal" DockPanel.Dock="Right" FontWeight="SemiBold" FontSize="12" Text="1,00×"/>
+                                                <TextBlock Text="Ablauftempo" FontSize="12" Foreground="{DynamicResource Sub}"/>
+                                            </DockPanel>
+                                            <Slider x:Name="SlGiantSpeed" Minimum="0.1" Maximum="2" Value="1" ValueChanged="BhGiantSpeed_Changed"
+                                                    ToolTip="Kleiner = der Stern wird langsamer gefressen, die Simulation läuft länger"/>
+                                            <CheckBox x:Name="CkGiantEndless" Content="Endlos (immer neue Sterne)" Margin="0,8,0,0" Click="BhGiantEndless_Click"
+                                                      ToolTip="Ist ein Stern verschlungen, kommt der nächste – abwechselnd rot und blau. Scheibe und Masse des Lochs bleiben erhalten, das Loch wächst weiter."/>
+                                        </StackPanel>
+                                        <StackPanel x:Name="BhPulsarPanel" Visibility="Collapsed">
+                                            <DockPanel Margin="0,4,0,5">
+                                                <TextBlock x:Name="BhPulsarSpeedVal" DockPanel.Dock="Right" FontWeight="SemiBold" FontSize="12"/>
+                                                <TextBlock Text="Drehtempo (Zeitlupe)" FontSize="12" Foreground="{DynamicResource Sub}"/>
+                                            </DockPanel>
+                                            <Slider x:Name="SlPulsarSpeed" Minimum="0.1" Maximum="4" Value="1" ValueChanged="BhPulsar_Changed"/>
+                                            <TextBlock Style="{StaticResource Label}" Text="Blick auf"/>
+                                            <Border Style="{StaticResource SegBox}">
+                                                <UniformGrid Columns="2">
+                                                    <RadioButton x:Name="BhFocusCenter" Style="{StaticResource Seg}" GroupName="bhf" Content="Pulsar" IsChecked="True" Checked="BhFocus_Changed"/>
+                                                    <RadioButton x:Name="BhFocusDraugr" Style="{StaticResource Seg}" GroupName="bhf" Content="Draugr" Checked="BhFocus_Changed"
+                                                                 ToolTip="Planet A: 0,02 Erdmassen (doppelte Mondmasse), 0,19 AE, Umlauf 25,3 Tage – luftlos und verkratert"/>
+                                                    <RadioButton x:Name="BhFocusPolter" Style="{StaticResource Seg}" GroupName="bhf" Content="Poltergeist" Checked="BhFocus_Changed"
+                                                                 ToolTip="Planet B: 4,3 Erdmassen, 0,36 AE, Umlauf 66,5 Tage – Supererde"/>
+                                                    <RadioButton x:Name="BhFocusPhob" Style="{StaticResource Seg}" GroupName="bhf" Content="Phobetor" Checked="BhFocus_Changed"
+                                                                 ToolTip="Planet C: 3,9 Erdmassen, 0,46 AE, Umlauf 98,2 Tage – nahe der 3:2-Resonanz mit Poltergeist"/>
+                                                </UniformGrid>
+                                            </Border>
+                                            <CheckBox x:Name="CkPulsarField" Content="Magnetfeldlinien" IsChecked="True" Margin="0,10,0,0" Click="BhSetting_Changed"/>
+                                            <CheckBox x:Name="CkPulsarWind" Content="Pulsarwind (Stromschicht)" IsChecked="True" Margin="0,6,0,0" Click="BhSetting_Changed"/>
+                                            <CheckBox x:Name="CkPulsarPlanets" Content="Planeten" IsChecked="True" Margin="0,6,0,0" Click="BhSetting_Changed"
+                                                      ToolTip="Draugr (A), Poltergeist (B) und Phobetor (C) – die ersten je entdeckten Exoplaneten"/>
+                                        </StackPanel>
+
+                                        <TextBlock x:Name="BhSceneHint" Style="{StaticResource Hint}" Margin="0,10,0,0"/>
+                                </StackPanel>
+                                </Expander>
+                                <!-- ===================== Schwarzes Loch ===================== -->
+                                <StackPanel x:Name="BhHoleSettings">
+                                <Expander Style="{StaticResource Section}" Header="Loch &amp; Raumzeit" IsExpanded="True">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Label}" Text="Raumzeit"/>
+                                        <Border Style="{StaticResource SegBox}">
+                                        <UniformGrid Columns="2">
+                                        <RadioButton x:Name="BhSchwarz" Style="{StaticResource Seg}" GroupName="bhm" Content="Schwarzschild" IsChecked="True" Checked="BhSetting_Changed"/>
+                                        <RadioButton x:Name="BhKerr" Style="{StaticResource Seg}" GroupName="bhm" Content="Kerr (rotierend)" Checked="BhSetting_Changed"/>
+                                        </UniformGrid>
+                                        </Border>
+                                        <StackPanel x:Name="BhSpinPanel" Visibility="Collapsed">
+                                        <DockPanel Margin="0,12,0,5">
+                                        <TextBlock x:Name="BhSpinVal" DockPanel.Dock="Right" FontWeight="SemiBold" FontSize="12"/>
+                                        <TextBlock Text="Drehimpuls a/M (Spin)" FontSize="12" Foreground="{DynamicResource Sub}"/>
+                                        </DockPanel>
+                                        <Slider x:Name="SlBhSpin" Minimum="0" Maximum="0.999" Value="0.9" ValueChanged="BhSlider_Changed"/>
+                                        </StackPanel>
+                                        <DockPanel Margin="0,12,0,5">
+                                        <TextBlock x:Name="BhMassVal" DockPanel.Dock="Right" FontWeight="SemiBold" FontSize="12"/>
+                                        <TextBlock Text="Größe des Lochs" FontSize="12" Foreground="{DynamicResource Sub}"/>
+                                        </DockPanel>
+                                        <Slider x:Name="SlBhMass" Minimum="1" Maximum="3" Value="1" ValueChanged="BhMass_Changed"
+                                        ToolTip="Schwereres Loch bei gleich großer Scheibe: Schatten und innerste Bahn wachsen mit der Masse, die Scheibe wird im Verhältnis schmaler – das Loch wirkt gewaltiger"/>
+                                    </StackPanel>
+                                </Expander>
+                                <!-- ===================== Akkretionsscheibe ===================== -->
+                                <Expander Style="{StaticResource Section}" Header="Akkretionsscheibe" IsExpanded="True">
+                                    <StackPanel>
+                                        <CheckBox x:Name="CkBhDisk" Content="Akkretionsscheibe (Volumen)" IsChecked="True" Margin="0,4,0,0" Click="BhSetting_Changed"/>
+                                        <CheckBox x:Name="CkBhParticles" Content="Gasströmung (Simulation)" IsChecked="True" Margin="0,6,0,0" Click="BhSetting_Changed"
+                                        ToolTip="Die Scheibe ist eine echte 2D-Strömungsrechnung auf der Grafikkarte: Druck, Stoßfronten, Abkühlung, Schwerkraft von Loch und Stern, Turbulenz. Die Temperatur bestimmt, wie dick das Gas ist – heißes Gas bläht sich auf."/>
+                                        <DockPanel Margin="0,12,0,5">
+                                        <TextBlock x:Name="BhTempVal" DockPanel.Dock="Right" FontWeight="SemiBold" FontSize="12"/>
+                                        <TextBlock Text="Scheiben-Temperatur (innen)" FontSize="12" Foreground="{DynamicResource Sub}"/>
+                                        </DockPanel>
+                                        <Slider x:Name="SlBhTemp" Minimum="3000" Maximum="30000" Value="6200" ValueChanged="BhSlider_Changed"/>
+                                        <DockPanel Margin="0,12,0,5">
+                                        <TextBlock x:Name="BhThickVal" DockPanel.Dock="Right" FontWeight="SemiBold" FontSize="12"/>
+                                        <TextBlock Text="Scheibendicke" FontSize="12" Foreground="{DynamicResource Sub}"/>
+                                        </DockPanel>
+                                        <Slider x:Name="SlBhThick" Minimum="0.2" Maximum="1.6" Value="1" ValueChanged="BhSlider_Changed"
+                                        ToolTip="Dünne Scheibe = so wie Gargantua in Interstellar: das Loch wirkt dagegen gewaltig"/>
+                                        <DockPanel Margin="0,12,0,5">
+                                        <TextBlock x:Name="BhAmountVal" DockPanel.Dock="Right" FontWeight="SemiBold" FontSize="12"/>
+                                        <TextBlock Text="Gasmenge der Scheibe" FontSize="12" Foreground="{DynamicResource Sub}"/>
+                                        </DockPanel>
+                                        <Slider x:Name="SlBhAmount" Minimum="0.3" Maximum="3" Value="1" ValueChanged="BhSlider_Changed"
+                                        ToolTip="Mehr Gas in der Scheibe: dichter, undurchsichtiger und heller – die Strömung bekommt mehr Zufluss, der Stern gibt mehr ab"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="Auflösung der Gasströmung"/>
+                                        <ComboBox x:Name="CbBhHydroRes" SelectionChanged="BhSetting_Changed"
+                                        ToolTip="Mehr Zellen = feinere Wirbel und Strukturen in der Scheibe. Die Strömung beginnt beim Umschalten neu."/>
+                                        <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <CheckBox x:Name="CkBhFeed" Content="Ständiger Zufluss" IsChecked="True" VerticalAlignment="Center" Click="BhSetting_Changed"
+                                        ToolTip="Von außen strömt laufend Gas nach – ohne Zufluss leert das Loch die Scheibe nach und nach"/>
+                                        <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="Nachfüllen" Padding="0,7" Click="BhRefill_Click"
+                                        ToolTip="Ein großer Schub Gas strömt von außen in die Scheibe"/>
+                                        </Grid>
+
+                                    </StackPanel>
+                                </Expander>
+                                </StackPanel>
+                                <!-- ===================== Objekte & Effekte ===================== -->
+                                <Expander Style="{StaticResource Section}" Header="Objekte &amp; Effekte" IsExpanded="True">
+                                    <StackPanel>
+                                        <StackPanel x:Name="BhHoleObjects">
+                                            <CheckBox x:Name="CkBhJet" Content="Relativistische Jets" Margin="0,4,0,0" Click="BhSetting_Changed"
+                                            ToolTip="Plasmastrahlen entlang der Drehachse mit Doppler-Beaming (β = 0,6): Der auf dich zeigende Jet ist viel heller als der Gegenjet. Ihr Licht wird wie alles andere von der Raumzeit gekrümmt."/>
+                                            <CheckBox x:Name="CkBhBelt" Content="Asteroidengürtel (Raytracing)" IsChecked="True" Margin="0,6,0,0" Click="BhSetting_Changed"
+                                            ToolTip="40.000 Felsbrocken um das Loch, auf den Raytracing-Kernen geprüft und von der Scheibe beleuchtet"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="CkBhGrid" Content="Gravitationsgitter" Margin="0,6,0,0" Click="BhSetting_Changed"
+                                        ToolTip="Zeigt die Krümmung der Raumzeit als eingedelltes Gitter unter der Szene: jeder Himmelskörper drückt einen Trichter hinein, so tief wie seine Masse. Das Gitter wird selbst von der Raumzeit gelinst."/>
+                                        <StackPanel x:Name="BhShipPanel">
+                                        <CheckBox x:Name="CkBhShip" Content="Raumschiff (Endurance)" Margin="0,12,0,0" Click="BhShip_Changed"
+                                        ToolTip="Ein Schiff wie die Endurance aus Interstellar umkreist das Loch – zum Größenvergleich. Es ist stark vergrößert; in Wahrheit wäre es noch milliardenfach kleiner."/>
+                                        <Border Style="{StaticResource SegBox}" Margin="0,8,0,0">
+                                        <UniformGrid Columns="3">
+                                        <RadioButton x:Name="BhShipFree" Style="{StaticResource Seg}" GroupName="bhc" Content="Frei" IsChecked="True" Checked="BhShip_Changed"/>
+                                        <RadioButton x:Name="BhShipChase" Style="{StaticResource Seg}" GroupName="bhc" Content="Folgen" Checked="BhShip_Changed"
+                                        ToolTip="Kamera direkt hinter dem Schiff – das Loch füllt den Himmel"/>
+                                        <RadioButton x:Name="BhShipCockpit" Style="{StaticResource Seg}" GroupName="bhc" Content="Cockpit" Checked="BhShip_Changed"
+                                        ToolTip="Blick aus dem Kommandomodul auf das Loch"/>
+                                        </UniformGrid>
+                                        </Border>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Expander>
+
+                                <!-- ===================== Bild ===================== -->
+                                <Expander Style="{StaticResource Section}" Header="Bild" IsExpanded="True">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,4,0,5">
+                                            <TextBlock x:Name="BhExpVal" DockPanel.Dock="Right" FontWeight="SemiBold" FontSize="12"/>
+                                            <TextBlock Text="Belichtung" FontSize="12" Foreground="{DynamicResource Sub}"/>
+                                        </DockPanel>
+                                        <Slider x:Name="SlBhExp" Minimum="0.2" Maximum="4" Value="0.85" ValueChanged="BhSlider_Changed"/>
+                                        <CheckBox x:Name="CkBhDoppler" Content="Doppler + Rotverschiebung" IsChecked="True" Margin="0,12,0,0" Click="BhSetting_Changed"/>
+                                        <CheckBox x:Name="CkBhStars" Content="Sternenhimmel" IsChecked="True" Margin="0,6,0,0" Click="BhSetting_Changed"/>
+                                        <CheckBox x:Name="CkBhBloom" Content="Kamera-Look (Bloom, Linse, Körnung)" IsChecked="True" Margin="0,6,0,0" Click="BhSetting_Changed"/>
+                                        <CheckBox x:Name="CkBhSmooth" Content="Zeitlich glätten (weniger Rauschen)" IsChecked="True" Margin="0,6,0,0" Click="BhSetting_Changed"
+                                                  ToolTip="Bei ruhender Kamera fließen die letzten Bilder gewichtet ein – wirkt wie 3–5 Strahlen pro Pixel, kostet nichts. Beim Bewegen sofort aus."/>
+                                        <CheckBox x:Name="CkBhRefine" Content="Standbild verfeinern (progressiv)" Margin="0,6,0,0" Click="BhSetting_Changed"
+                                                  ToolTip="Hält die Zeit an und mittelt alle Bilder: nach wenigen Sekunden Tausende Strahlen pro Pixel – gestochen scharf und rauschfrei"/>
+                                    </StackPanel>
+                                </Expander>
+
+                                <!-- ===================== Meteoriten ===================== -->
+                                <Expander x:Name="BhSecMeteor" Style="{StaticResource Section}" Header="Meteoriten">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,4,0,5">
+                                            <TextBlock x:Name="BhMetSpeedVal" DockPanel.Dock="Right" FontWeight="SemiBold" FontSize="12"/>
+                                            <TextBlock Text="Startgeschwindigkeit" FontSize="12" Foreground="{DynamicResource Sub}"/>
+                                        </DockPanel>
+                                        <Slider x:Name="SlMetSpeed" Minimum="0.03" Maximum="0.6" Value="0.18" ValueChanged="BhMetSpeed_Changed"/>
+                                        <UniformGrid Columns="2" Margin="0,8,0,0">
+                                            <Button Style="{StaticResource GhostButton}" Content="Schauer" Padding="0,7" Margin="0,0,4,0" Click="BhShower_Click"
+                                                    ToolTip="Acht Meteoriten aus zufälligen Richtungen"/>
+                                            <Button Style="{StaticResource GhostButton}" Content="Entfernen" Padding="0,7" Margin="4,0,0,0" Click="BhMeteorClear_Click"/>
+                                        </UniformGrid>
+                                        <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                                                   Text="Oben „Meteor“ einschalten, dann ins Bild klicken. Meteoriten folgen echten Bahnen in der gekrümmten Raumzeit; Treffer auf die Scheibe erzeugen heiße Flecken, die mitrotieren."/>
+                                    </StackPanel>
+                                </Expander>
+
+                                <!-- ===================== Leistung & Qualität ===================== -->
+                                <Expander Style="{StaticResource Section}" Header="Leistung &amp; Qualität">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Label}" Text="Renderauflösung" Margin="0,4,0,5"/>
+                                        <ComboBox x:Name="CbBhRes" SelectionChanged="BhSetting_Changed"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="Strahlen pro Pixel"/>
+                                        <ComboBox x:Name="CbBhSs" SelectionChanged="BhSetting_Changed"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="Max. Integrationsschritte je Strahl"/>
+                                        <ComboBox x:Name="CbBhSteps" SelectionChanged="BhSetting_Changed"/>
+                                        <TextBlock Style="{StaticResource Label}" Text="Qualität der Volumen"/>
+                                        <ComboBox x:Name="CbBhQuality" SelectionChanged="BhSetting_Changed"/>
+                                        <CheckBox x:Name="CkBhNeural" Content="KI-Hochskalierung (XMX)" IsChecked="True" Margin="0,12,0,0" Click="BhSetting_Changed"
+                                                  ToolTip="Gerechnet wird in halber Auflösung, ein neuronales Netz auf den Matrix-Einheiten der Grafikkarte verdoppelt sie. Trainiert auf Bildern dieses Renderers mit 64 Strahlen pro Pixel – wie DLSS, nur selbst gebaut."/>
+                                        <CheckBox x:Name="CkBhRt" Content="Raytracing-Kerne: Asteroidengürtel" IsChecked="True" Margin="0,6,0,0" Click="BhSetting_Changed"
+                                                  ToolTip="40.000 Felsbrocken als BVH. Jedes Stück der gekrümmten Lichtstrahlen wird von den Raytracing-Kernen gegen sie geprüft, Treffer werden von der Scheibe beleuchtet (Schatten ebenfalls per RayQuery). Nur beim Schwarzen Loch."/>
+                                        <CheckBox x:Name="CkBhFull" Content="Volllast (Strahlen automatisch)" Margin="0,6,0,0" Click="BhSetting_Changed"
+                                                  ToolTip="Strahlen pro Pixel werden so geregelt, dass jedes Bild ~33 ms GPU-Zeit braucht – die Grafikkarte wartet nie"/>
+                                        <CheckBox x:Name="CkBhAdaptive" Content="Beim Bewegen schneller rechnen" IsChecked="True" Margin="0,6,0,0" Click="BhSetting_Changed"
+                                                  ToolTip="Während du die Kamera bewegst, wird mit 1 Strahl pro Pixel gerechnet – flüssig. Sobald sie steht, sofort wieder volle Qualität."/>
+                                        <TextBlock x:Name="BhRtInfo" Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Expander>
+
+                                <!-- ===================== Bild rendern ===================== -->
+                                <Expander Style="{StaticResource Section}" Header="Bild rendern und speichern">
+                                    <StackPanel>
+                                        <ComboBox x:Name="CbBhRender" Margin="0,4,0,0"/>
+                                        <Button x:Name="BtnBhRender" Style="{StaticResource GhostButton}" Tag="&#xE722;" Content="Bild rendern und speichern" Margin="0,8,0,0"
+                                                Click="BhRender_Click" ToolTip="Rendert die aktuelle Szene (Kamera, Meteoriten, Einstellungen) in hoher Auflösung mit Hunderten Strahlen pro Pixel und speichert sie als PNG"/>
+                                        <TextBlock x:Name="BhRenderInfo" Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Expander>
+
+                                <!-- ===================== Benchmark ===================== -->
+                                <Expander Style="{StaticResource Section}" Header="Benchmark (Vollbild)">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Label}" Text="Auflösung des Tests" Margin="0,4,0,5"/>
+                                        <ComboBox x:Name="CbBhPreset"/>
+                                        <UniformGrid Columns="2" Margin="0,10,0,0">
+                                            <Button x:Name="BtnBhBench" Style="{StaticResource AccentButton}" Tag="&#xE768;" Content="Test" Padding="0,8" Margin="0,0,4,0" Click="BhBench_Click"
+                                                    ToolTip="75 Sekunden Kameraflug im Vollbild in sechs Kapiteln, danach die Punktzahl. Esc bricht ab."/>
+                                            <Button x:Name="BtnBhStress" Style="{StaticResource GhostButton}" Tag="&#xEC4A;" Content="Stresstest" Padding="0,8" Margin="4,0,0,0" Click="BhStress_Click"
+                                                    ToolTip="Volllast im Vollbild, bis Esc: Der Flug läuft in Schleife, die Strahlen pro Pixel werden so geregelt, dass die Grafikkarte nie wartet. Ihre Auslastung speist das Loch – an der Grenze zünden die Jets."/>
+                                        </UniformGrid>
+                                        <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                                                   Text="Der Test zeigt immer das Schwarze Loch mit festen Einstellungen, damit die Punkte vergleichbar sind. KI-Hochskalierung, Raytracing und Qualität kommen aus „Leistung &amp; Qualität“."/>
+                                    </StackPanel>
+                                </Expander>
+
+                                <!-- ===================== Hilfe ===================== -->
+                                <Expander Style="{StaticResource Section}" Header="Bedienung und Physik">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
+                                                   Text="Maus: ziehen = umschauen, Mausrad = zoomen, Doppelklick = zurück zur Startansicht. Tab im Vollbild = Menü. Im Test: Esc = abbrechen."/>
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="Physik: Null-Geodäten der Schwarzschild- bzw. Kerr-Metrik (RK4). Die Scheibe ist ein echtes Volumen: Dichte aus Höhenprofil und Turbulenz, Emission nach Novikov-Thorne, Doppler-Aufhellung und gravitative Rotverschiebung (Intensität ∝ g⁴), Emission und Absorption entlang des gekrümmten Strahls."/>
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="Gas der Riesensterne und des Pulsars: Strömungsstruktur aus einer Rauchsimulation in Blender (Mantaflow), im Renderer mit der Raumzeit gelinst."/>
+                                        <TextBlock x:Name="BhCheck" Style="{StaticResource Hint}" Margin="0,10,0,0"/>
+                                    </StackPanel>
+                                </Expander>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                    <Grid Grid.Column="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Border x:Name="BhViewBorder" Background="#FF050608" CornerRadius="{DynamicResource Rad}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" ClipToBounds="True"
+                                MouseDown="BhView_MouseDown" MouseUp="BhView_MouseUp" MouseMove="BhView_MouseMove" MouseWheel="BhView_MouseWheel" Cursor="SizeAll"
+                                SizeChanged="BhView_SizeChanged" Focusable="True">
+                            <Grid>
+                                <Image x:Name="BhImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                <TextBlock x:Name="BhOverlay" Margin="12,10" FontFamily="{DynamicResource MonoFont}" FontSize="12" Foreground="#CCFFFFFF"
+                                           HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                <TextBlock x:Name="BhIdle" Text="Szene wählen und „Erkunden“ drücken" Foreground="#FF7A8090" FontSize="14"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Canvas x:Name="BhLaserCanvas" IsHitTestVisible="False" ClipToBounds="True"/>
+                                <!-- Cockpit-Fenster: Rahmen und Streben, damit man spürt, dass man im Schiff sitzt -->
+                                <Viewbox x:Name="BhCockpit" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed">
+                                    <Canvas Width="1600" Height="900">
+                                        <Path Fill="#F0080A0E" Data="F0 M0,0 H1600 V900 H0 Z M140,120 Q800,40 1460,120 Q1560,450 1460,760 Q800,860 140,760 Q40,450 140,120 Z"/>
+                                        <Path Stroke="#E0181C24" StrokeThickness="26" Data="M800,48 L800,852"/>
+                                        <Path Stroke="#E0181C24" StrokeThickness="16" Data="M140,120 Q800,40 1460,120 Q1560,450 1460,760 Q800,860 140,760 Q40,450 140,120 Z"/>
+                                        <Path Stroke="#60FFB040" StrokeThickness="2" Data="M190,150 Q800,80 1410,150"/>
+                                        <TextBlock Canvas.Left="180" Canvas.Top="800" Foreground="#C0FFB040" FontFamily="Cascadia Mono, Consolas" FontSize="22" Text="ENDURANCE · ORBIT 13 r_s"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <Border x:Name="BhLaserInfoBox" Background="#A0000000" CornerRadius="6" Padding="10,6" Margin="12"
+                                        HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="Collapsed" IsHitTestVisible="False">
+                                    <TextBlock x:Name="BhLaserInfo" Foreground="White" FontSize="12.5" FontFamily="{DynamicResource MonoFont}" TextWrapping="Wrap"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <Grid x:Name="BhCharts" Grid.Row="1" Margin="0,10,0,0" Height="150">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="200"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource CardBox}" Padding="14,10">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource TileTitle}" Text="Bilder pro Sekunde"/>
+                                    <TextBlock x:Name="BhFps" Style="{StaticResource TileValue}" Text="–"/>
+                                    <TextBlock Style="{StaticResource TileTitle}" Text="Geodäten-Schritte / s" Margin="0,8,0,0"/>
+                                    <TextBlock x:Name="BhRate" Style="{StaticResource TileValue}" Text="–"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Style="{StaticResource CardBox}" Padding="12,8">
+                                <ui:RateChart x:Name="BhTempChart" Unit="°C" Title="Temperatur" MioScale="False" CurLabel="GPU" AvgLabel="CPU"/>
+                            </Border>
+                            <Border Grid.Column="4" Style="{StaticResource CardBox}" Padding="12,8">
+                                <ui:RateChart x:Name="BhPowerChart" Unit="Watt" Title="Leistung" MioScale="False" CurLabel="GPU" AvgLabel="CPU"/>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- Systemcheck -->
+            <Grid x:Name="PageCheck" Margin="36,24,36,24" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel Margin="0,0,0,14">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnCheckStop" Style="{StaticResource StopButton}" Tag="&#xE71A;" Content="Stopp" Margin="0,0,10,0"
+                                IsEnabled="False" Click="CheckStop_Click"/>
+                        <Button x:Name="BtnCheckSave" Style="{StaticResource GhostButton}" Tag="&#xE74E;" Content="Bericht speichern" Margin="0,0,10,0"
+                                IsEnabled="False" Click="CheckSave_Click"/>
+                        <Button x:Name="BtnCheckStart" Style="{StaticResource AccentButton}" Tag="&#xE768;" Content="Prüfung starten" Click="CheckStart_Click"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource H1}" Text="Systemcheck"/>
+                            <Button Style="{StaticResource HelpButton}" Tag="check" Click="Help_Click" Margin="12,2,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="CheckStatus" Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,0"
+                                   Text="Prüft Speicher, Prozessor, Grafikkarte, Datenträger und Windows-Einstellungen und sagt, wo es hakt und was du verbessern kannst (dauert etwa eine Minute)."/>
+                    </StackPanel>
+                </DockPanel>
+                <Border Grid.Row="1" Style="{StaticResource CardBox}" Padding="16,12" Margin="0,0,0,12">
+                    <StackPanel>
+                        <UniformGrid Columns="4">
+                            <StackPanel><TextBlock Style="{StaticResource TileTitle}" Text="In Ordnung"/><TextBlock x:Name="CkOk" Style="{StaticResource TileValue}" Foreground="{DynamicResource Good}" Text="–"/></StackPanel>
+                            <StackPanel><TextBlock Style="{StaticResource TileTitle}" Text="Hinweise"/><TextBlock x:Name="CkHint" Style="{StaticResource TileValue}" Foreground="{DynamicResource Warn}" Text="–"/></StackPanel>
+                            <StackPanel><TextBlock Style="{StaticResource TileTitle}" Text="Probleme"/><TextBlock x:Name="CkBad" Style="{StaticResource TileValue}" Foreground="{DynamicResource Bad}" Text="–"/></StackPanel>
+                            <StackPanel><TextBlock Style="{StaticResource TileTitle}" Text="Gerade"/><TextBlock x:Name="CkPhase" Style="{StaticResource TileValue}" FontSize="18" Text="–"/></StackPanel>
+                        </UniformGrid>
+                        <ProgressBar x:Name="CheckProg" Height="4" Margin="0,10,0,0" Maximum="1"/>
+                    </StackPanel>
+                </Border>
+                <Grid x:Name="CheckBody" Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.15*" MinWidth="320"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="*" MinWidth="260"/>
+                    </Grid.ColumnDefinitions>
+                    <Border CornerRadius="{DynamicResource Rad}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" ClipToBounds="True">
+                        <ui:SystemMap x:Name="VisSys"/>
+                    </Border>
+                    <Border x:Name="CheckEmpty" Grid.Column="2" Style="{StaticResource CardBox}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource H2}" Text="Befunde"/>
+                            <TextBlock Style="{StaticResource Hint}" FontSize="12.5" Margin="0"
+                                       Text="Noch keine Prüfung gelaufen. „Prüfung starten“ testet nacheinander Arbeitsspeicher, Prozessor, Grafikkarte, Laufwerke und Windows-Einstellungen. Jeder Befund erscheint hier mit Erklärung und – wo möglich – einem konkreten Tipp."/>
+                        </StackPanel>
+                    </Border>
+                    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="CheckList" Margin="0,0,10,0"/>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+
+            <!-- Datenträger -->
+            <Grid x:Name="PageDisk" Margin="36,24,36,24" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel Margin="0,0,0,14">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnDiskStop" Style="{StaticResource StopButton}" Tag="&#xE71A;" Content="Stopp" Margin="0,0,10,0"
+                                IsEnabled="False" Click="DiskStop_Click"/>
+                        <Button x:Name="BtnDiskStart" Style="{StaticResource AccentButton}" Tag="&#xE768;" Content="Start" Click="DiskStart_Click"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource H1}" Text="Datenträger"/>
+                            <Button Style="{StaticResource HelpButton}" Tag="disk" Click="Help_Click" Margin="12,2,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="DiskStatus" Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,0"
+                                   Text="Lese- und Schreibgeschwindigkeit von SSD/Festplatte – ungepuffert, mit Integritätsprüfung."/>
+                    </StackPanel>
+                </DockPanel>
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="300"/>
+                        <ColumnDefinition Width="18"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource CardBox}" Padding="0">
+                        <StackPanel x:Name="DiskSettings" Margin="18,14,18,18">
+                            <TextBlock Style="{StaticResource Label}" Text="Laufwerk" Margin="0,0,0,5"/>
+                            <ComboBox x:Name="CbDiskDrive"/>
+                            <TextBlock Style="{StaticResource Label}" Text="Größe der Testdatei"/>
+                            <ComboBox x:Name="CbDiskSize"/>
+                            <TextBlock Style="{StaticResource Label}" Text="Dauer je Test"/>
+                            <ComboBox x:Name="CbDiskSec"/>
+                            <Expander Style="{StaticResource Section}" Header="So funktioniert's" Margin="0,14,0,0">
+                                <StackPanel>
+                                <TextBlock Style="{StaticResource Hint}"
+                                           Text="Es wird eine Testdatei geschrieben (auf dem Systemlaufwerk im Temp-Ordner, sonst im Ordner PrimSieb_Disk), jeder 4-KiB-Block mit Nummer und Prüfmuster. Beim Lesen wird alles kontrolliert, danach wird die Datei gelöscht."/>
+                                <TextBlock Style="{StaticResource Hint}"
+                                           Text="Tests wie bei CrystalDiskMark: SEQ 1M Q8 (große Dateien), RND 4K Q32 (viele gleichzeitige kleine Zugriffe) und RND 4K Q1 (einzelne kleine Zugriffe – bestimmt, wie flott sich Windows anfühlt)."/>
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+                    </Border>
+                    <Grid Grid.Column="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <ui:DiskVis x:Name="VisDisk"/>
+                        <Grid Grid.Row="1" Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Column="1" Text="Lesen" Foreground="{DynamicResource Read}" FontWeight="SemiBold" Margin="4,0,0,6"/>
+                            <TextBlock Grid.Column="2" Text="Schreiben" Foreground="{DynamicResource Write}" FontWeight="SemiBold" Margin="4,0,0,6"/>
+                            <TextBlock Grid.Row="1" Text="SEQ 1M Q8" VerticalAlignment="Center" Foreground="{DynamicResource Sub}"/>
+                            <TextBlock Grid.Row="2" Text="RND 4K Q32" VerticalAlignment="Center" Foreground="{DynamicResource Sub}"/>
+                            <TextBlock Grid.Row="3" Text="RND 4K Q1" VerticalAlignment="Center" Foreground="{DynamicResource Sub}"/>
+                            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Tile}" Padding="12,8"><TextBlock x:Name="DkSeqR" Style="{StaticResource TileValue}" Margin="0" Text="–"/></Border>
+                            <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Tile}" Padding="12,8"><TextBlock x:Name="DkSeqW" Style="{StaticResource TileValue}" Margin="0" Text="–"/></Border>
+                            <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource Tile}" Padding="12,8"><TextBlock x:Name="DkR32R" Style="{StaticResource TileValue}" Margin="0" Text="–"/></Border>
+                            <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource Tile}" Padding="12,8"><TextBlock x:Name="DkR32W" Style="{StaticResource TileValue}" Margin="0" Text="–"/></Border>
+                            <Border Grid.Row="3" Grid.Column="1" Style="{StaticResource Tile}" Padding="12,8"><TextBlock x:Name="DkR1R" Style="{StaticResource TileValue}" Margin="0" Text="–"/></Border>
+                            <Border Grid.Row="3" Grid.Column="2" Style="{StaticResource Tile}" Padding="12,8"><TextBlock x:Name="DkR1W" Style="{StaticResource TileValue}" Margin="0" Text="–"/></Border>
+                            <TextBlock x:Name="DkCheck" Grid.Row="4" Grid.ColumnSpan="3" Foreground="{DynamicResource Sub}" FontSize="12.5" Margin="0,4,0,0"/>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- Arbeitsspeicher -->
+            <Grid x:Name="PageRam" Margin="36,24,36,24" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel Margin="0,0,0,14">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnRamStop" Style="{StaticResource StopButton}" Tag="&#xE71A;" Content="Stopp" Margin="0,0,10,0"
+                                IsEnabled="False" Click="RamStop_Click"/>
+                        <Button x:Name="BtnRamStart" Style="{StaticResource AccentButton}" Tag="&#xE768;" Content="Start" Click="RamStart_Click"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource H1}" Text="Arbeitsspeicher"/>
+                            <Button Style="{StaticResource HelpButton}" Tag="ram" Click="Help_Click" Margin="12,2,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="RamStatus" Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap"
+                                   Text="Wie schnell und wie zuverlässig dein Arbeitsspeicher arbeitet: Bandbreite, Latenz und Stabilität unter Volllast."/>
+                    </StackPanel>
+                </DockPanel>
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="300"/>
+                        <ColumnDefinition Width="18"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="RamSettingsCard" Style="{StaticResource CardBox}" Padding="0">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="RamSettings" Margin="18,14,18,18">
+                                <TextBlock x:Name="RamMemInfo" Style="{StaticResource Hint}" Margin="0,0,0,4" TextWrapping="Wrap"/>
+                                <TextBlock Style="{StaticResource Label}" Text="Dichte-Test (Stabilität)"/>
+                                <ComboBox x:Name="CbRamDensity"/>
+                                <TextBlock Style="{StaticResource Label}" Text="Belegter Speicher im Dichte-Test"/>
+                                <ComboBox x:Name="CbRamFraction"/>
+                                <Expander Style="{StaticResource Section}" Header="So funktioniert's" Margin="0,14,0,0">
+                                    <StackPanel>
+                                    <TextBlock Style="{StaticResource Hint}"
+                                               Text="Bandbreite: Lesen, Schreiben und Kopieren über 1 GiB mit allen Threads (256-Bit-Vektoren, Schreiben am Cache vorbei) – wie viele Gigabyte pro Sekunde zwischen Prozessor und Speicher fließen."/>
+                                    <TextBlock Style="{StaticResource Hint}"
+                                               Text="Latenz: Zeigerverfolgung durch eine zufällige Runde über 512 MiB. Jeder Sprung hängt vom vorigen ab – so misst man die echte Wartezeit auf den Speicher, ohne dass Caches oder Vorausladen helfen."/>
+                                    <TextBlock Style="{StaticResource Hint}"
+                                               Text="Dichte: Der freie Speicher wird in 64-MiB-Blöcken mit Mustern gefüllt, die von der Adresse abhängen, und immer wieder geprüft – jeder Durchgang mit neuem, abwechselnd invertiertem Muster. Findet gekippte Bits und Adressfehler, z. B. bei zu scharfem XMP/EXPO-Profil. Es bleiben immer mindestens 1,5 GB frei."/>
+                                    </StackPanel>
+                                </Expander>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                    <Grid Grid.Column="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <ui:MemoryVis x:Name="VisMem"/>
+                        <Grid Grid.Row="1" Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Border Style="{StaticResource Tile}" Padding="12,8"><StackPanel><TextBlock Style="{StaticResource TileTitle}" Text="Lesen" Foreground="{DynamicResource Read}"/><TextBlock x:Name="RmRead" Style="{StaticResource TileValue}" Text="–"/></StackPanel></Border>
+                            <Border Grid.Column="2" Style="{StaticResource Tile}" Padding="12,8"><StackPanel><TextBlock Style="{StaticResource TileTitle}" Text="Schreiben" Foreground="{DynamicResource Write}"/><TextBlock x:Name="RmWrite" Style="{StaticResource TileValue}" Text="–"/></StackPanel></Border>
+                            <Border Grid.Column="4" Style="{StaticResource Tile}" Padding="12,8"><StackPanel><TextBlock Style="{StaticResource TileTitle}" Text="Kopieren" Foreground="{DynamicResource Copy}"/><TextBlock x:Name="RmCopy" Style="{StaticResource TileValue}" Text="–"/></StackPanel></Border>
+                            <Border Grid.Column="6" Style="{StaticResource Tile}" Padding="12,8"><StackPanel><TextBlock Style="{StaticResource TileTitle}" Text="Latenz"/><TextBlock x:Name="RmLat" Style="{StaticResource TileValue}" Text="–"/></StackPanel></Border>
+                            <Border Grid.Column="8" Style="{StaticResource Tile}" Padding="12,8"><StackPanel><TextBlock Style="{StaticResource TileTitle}" Text="Dichte geprüft" Foreground="{DynamicResource Density}"/><TextBlock x:Name="RmDensity" Style="{StaticResource TileValue}" Text="–"/></StackPanel></Border>
+                            <TextBlock x:Name="RmCheck" Grid.Row="1" Grid.ColumnSpan="9" Foreground="{DynamicResource Sub}" FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- Mathe-Labor -->
+            <Grid x:Name="PageMath" Margin="36,24,36,24" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel Margin="0,0,0,14">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnMathStop" Style="{StaticResource StopButton}" Tag="&#xE71A;" Content="Stopp" Margin="0,0,10,0"
+                                IsEnabled="False" Click="MathStop_Click"/>
+                        <Button x:Name="BtnNbFull" Style="{StaticResource GhostButton}" Tag="&#xE740;" Content="Vollbild" Margin="0,0,10,0" Click="NbFullscreen_Click" Visibility="Collapsed"/>
+                        <Button x:Name="BtnMathStart" Style="{StaticResource AccentButton}" Tag="&#xE768;" Content="Start" Click="MathStart_Click"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource H1}" Text="Mathe-Labor"/>
+                            <Button Style="{StaticResource HelpButton}" Click="HelpMath_Click" Margin="12,2,0,0"/>
+                        </StackPanel>
+                        <TextBlock x:Name="MathStatus" Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,0"
+                                   Text="Rechenintensive Folgen und Simulationen – jeweils mit Korrektheitsprüfung."/>
+                    </StackPanel>
+                </DockPanel>
+                <Border Grid.Row="1" Style="{StaticResource SegBox}" HorizontalAlignment="Left" Margin="0,0,0,14">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="MtPi" Style="{StaticResource Seg}" GroupName="mt" Content="π-Stellen" Width="120" IsChecked="True" Checked="MathTab_Changed"/>
+                        <RadioButton x:Name="MtFib" Style="{StaticResource Seg}" GroupName="mt" Content="Fibonacci" Width="120" Checked="MathTab_Changed"/>
+                        <RadioButton x:Name="MtNBody" Style="{StaticResource Seg}" GroupName="mt" Content="N-Körper" Width="120" Checked="MathTab_Changed"/>
+                        <RadioButton x:Name="MtCollatz" Style="{StaticResource Seg}" GroupName="mt" Content="Collatz" Width="120" Checked="MathTab_Changed"/>
+                    </StackPanel>
+                </Border>
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="300"/>
+                        <ColumnDefinition Width="18"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="MathSettingsCard" Style="{StaticResource CardBox}" Padding="0">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="MathSettings" Margin="18,14,18,18">
+                                <StackPanel x:Name="MsPi">
+                                    <TextBlock Style="{StaticResource Label}" Text="Nachkommastellen" Margin="0,0,0,5"/>
+                                    <ComboBox x:Name="CbPiDigits"/>
+                                    <CheckBox x:Name="CkPiSave" Content="Stellen als Textdatei speichern" Margin="0,12,0,0"/>
+                                    <Expander Style="{StaticResource Section}" Header="So funktioniert's" Margin="0,14,0,0">
+                                        <StackPanel>
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="Chudnovsky-Formel mit Binary Splitting – dasselbe Verfahren wie bei den Weltrekorden (y-cruncher). Große Zahlen werden per Zahlentheoretischer Transformation (NTT) auf allen Kernen multipliziert, direkt in Basis 10⁹."/>
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="Kontrolle: jede Multiplikation modulo 2⁶¹−1, die ersten 10.000 Stellen gegen die Machin-Formel, bei 1 Mio. Stellen zusätzlich die bekannten Endziffern."/>
+                                        </StackPanel>
+                                    </Expander>
+                                </StackPanel>
+                                <StackPanel x:Name="MsFib" Visibility="Collapsed">
+                                    <TextBlock Style="{StaticResource Label}" Text="Aufgabe" Margin="0,0,0,5"/>
+                                    <Border Style="{StaticResource SegBox}">
+                                        <UniformGrid Columns="2">
+                                            <RadioButton x:Name="FibTaskBig" Style="{StaticResource Seg}" GroupName="ft" Content="F(n) riesig" IsChecked="True" Checked="FibTask_Changed"/>
+                                            <RadioButton x:Name="FibTaskPrime" Style="{StaticResource Seg}" GroupName="ft" Content="Primzahlsuche" Checked="FibTask_Changed"/>
+                                        </UniformGrid>
+                                    </Border>
+                                    <StackPanel x:Name="FibBigPanel">
+                                        <TextBlock Style="{StaticResource Label}" Text="n  (berechnet wird F(n))"/>
+                                        <ComboBox x:Name="CbFibN"/>
+                                        <CheckBox x:Name="CkFibSave" Content="F(n) als Textdatei speichern" Margin="0,12,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="FibPrimePanel" Visibility="Collapsed">
+                                        <TextBlock Style="{StaticResource Label}" Text="Suche bis Index n"/>
+                                        <ComboBox x:Name="CbFibPrimeLimit"/>
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="F(n) kann nur prim sein, wenn n prim ist (oder n = 4). Mögliche Teiler haben die Form 2kn ± 1 und werden zuerst ausprobiert, der Rest mit Miller-Rabin (4 Basen) auf allen Kernen. Kontrolle: bekannte Liste OEIS A001605."/>
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource Label}" Text="Ansicht"/>
+                                    <Border Style="{StaticResource SegBox}">
+                                        <UniformGrid Columns="2">
+                                            <RadioButton x:Name="FibViewSpiral" Style="{StaticResource Seg}" GroupName="fv" Content="Spirale" IsChecked="True" Checked="FibView_Changed"/>
+                                            <RadioButton x:Name="FibViewFlower" Style="{StaticResource Seg}" GroupName="fv" Content="Sonnenblume" Checked="FibView_Changed"/>
+                                        </UniformGrid>
+                                    </Border>
+                                    <Expander Style="{StaticResource Section}" Header="So funktioniert's" Margin="0,14,0,0">
+                                        <StackPanel>
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="Fast Doubling: F(2k) = F(k)·(2F(k+1) − F(k)), F(2k+1) = F(k)² + F(k+1)². Pro Bit von n drei große Multiplikationen."/>
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="Kontrolle: F(n) modulo drei 61-Bit-Primzahlen (unabhängig berechnet) und Stellenzahl ≈ n·log₁₀φ."/>
+                                        </StackPanel>
+                                    </Expander>
+                                </StackPanel>
+                                <StackPanel x:Name="MsNBody" Visibility="Collapsed">
+                                    <TextBlock Style="{StaticResource Label}" Text="Gerät" Margin="0,0,0,5"/>
+                                    <Border Style="{StaticResource SegBox}">
+                                        <UniformGrid Columns="2">
+                                            <RadioButton x:Name="NbCpu" Style="{StaticResource Seg}" GroupName="nbd" Content="CPU" Checked="NbDev_Changed"/>
+                                            <RadioButton x:Name="NbGpu" Style="{StaticResource Seg}" GroupName="nbd" Content="GPU" IsChecked="True" Checked="NbDev_Changed"/>
+                                        </UniformGrid>
+                                    </Border>
+                                    <TextBlock Style="{StaticResource Label}" Text="Szenario"/>
+                                    <ComboBox x:Name="CbNbScene"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="Anzahl Körper"/>
+                                    <ComboBox x:Name="CbNBodyN"/>
+                                    <TextBlock Style="{StaticResource Label}" Text="Dauer"/>
+                                    <ComboBox x:Name="CbNBodySec"/>
+                                    <Expander Style="{StaticResource Section}" Header="So funktioniert's" Margin="0,14,0,0">
+                                        <StackPanel>
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="Zwei Scheibengalaxien stoßen zusammen. Jeder Körper zieht jeden an (N² Kräfte pro Schritt). Leistung in GFLOPS (20 Rechenoperationen je Kraft, übliche Konvention)."/>
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="Kontrolle: Kräfte von 256 Körpern gegen doppelt genaue Rechnung, Energieerhaltung über den Lauf."/>
+                                        </StackPanel>
+                                    </Expander>
+                                </StackPanel>
+                                <StackPanel x:Name="MsCollatz" Visibility="Collapsed">
+                                    <TextBlock Style="{StaticResource Label}" Text="Gerät" Margin="0,0,0,5"/>
+                                    <Border Style="{StaticResource SegBox}">
+                                        <UniformGrid Columns="2">
+                                            <RadioButton x:Name="CoCpu" Style="{StaticResource Seg}" GroupName="cod" Content="CPU"/>
+                                            <RadioButton x:Name="CoGpu" Style="{StaticResource Seg}" GroupName="cod" Content="GPU" IsChecked="True"/>
+                                        </UniformGrid>
+                                    </Border>
+                                    <TextBlock Style="{StaticResource Label}" Text="Dauer"/>
+                                    <ComboBox x:Name="CbCollatzSec"/>
+                                    <Expander Style="{StaticResource Section}" Header="So funktioniert's" Margin="0,14,0,0">
+                                        <StackPanel>
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="Collatz-Vermutung: n → n/2 (gerade) bzw. 3n+1 (ungerade) endet immer bei 1? Geprüft werden alle Startwerte ab 1, gezählt die Schritte und die Rekorde."/>
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="Kontrolle: bekannte Rekordhalter unter 10⁶ … 10¹² (z. B. 837.799 mit 524 Schritten). Zwischenwerte über 64 Bit werden exakt mit 128 Bit nachgerechnet."/>
+                                        </StackPanel>
+                                    </Expander>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                    <Grid Grid.Column="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <UniformGrid x:Name="MathTiles" Columns="4" Margin="0,0,-10,0"/>
+                        <Border Grid.Row="1" Style="{StaticResource CardBox}" Padding="14">
+                            <Grid>
+                                <ui:PiWalk x:Name="VisPiWalk"/>
+                                <ui:GoldenSpiral x:Name="VisFib" Visibility="Collapsed"/>
+                                <Grid x:Name="NbHost" Visibility="Collapsed">
+                                    <ui:NBodyView x:Name="VisNBody"/>
+                                    <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Background="{DynamicResource Glass}" BorderBrush="{DynamicResource GlassStroke}" BorderThickness="1" CornerRadius="{DynamicResource RadS}" Padding="10,6">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Farbe" Foreground="{DynamicResource Sub}" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <ComboBox x:Name="CbNbColor" Width="150" SelectionChanged="NbView_Changed"/>
+                                            <TextBlock Text="Spuren" Foreground="{DynamicResource Sub}" FontSize="12" VerticalAlignment="Center" Margin="14,0,6,0"/>
+                                            <Slider x:Name="SlNbTrail" Width="90" Minimum="0" Maximum="0.95" Value="0.6" VerticalAlignment="Center" ValueChanged="NbView_Changed"/>
+                                            <CheckBox x:Name="CkNbGlow" Content="Leuchten" IsChecked="True" Margin="14,0,0,0" VerticalAlignment="Center" Click="NbView_Changed"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <Grid x:Name="VisCollatz" Visibility="Collapsed">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="2*"/>
+                                        <RowDefinition Height="12"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <ui:CollatzLive x:Name="VisCollatzLive"/>
+                                    <ui:BarChart x:Name="VisCollatzHist" Grid.Row="2" Title="Verteilung der Schrittzahlen aller geprüften Startwerte" XLabel="Schritte →"/>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                        <Border Grid.Row="2" Style="{StaticResource CardBox}" Padding="14,10" Margin="0,10,0,0">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock x:Name="MathProgText" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource Sub}"/>
+                                    <TextBlock x:Name="MathCheck" FontSize="12" Foreground="{DynamicResource Sub}" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <ProgressBar x:Name="MathProg" Height="3" Margin="0,6,0,8" Maximum="1" Visibility="Hidden"/>
+                                <ui:BarChart x:Name="VisPiFreq" Height="110" Title="Häufigkeit der Ziffern 0–9 (gestrichelt = Gleichverteilung)"/>
+                                <TextBox x:Name="MathLog" Height="84" Visibility="Collapsed" IsReadOnly="True" FontFamily="{DynamicResource MonoFont}" FontSize="12"
+                                         VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap" BorderThickness="0" Background="{DynamicResource Card2}"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            </Grid>
+        </Grid>
+
+        <!-- Erklär-Einblendung -->
+        <Grid x:Name="HelpOverlay" Grid.ColumnSpan="2" Panel.ZIndex="100" Visibility="Collapsed" Background="{DynamicResource Scrim}"
+              MouseLeftButtonDown="HelpOverlay_Click">
+            <Border Style="{StaticResource CardBox}" MaxWidth="640" MaxHeight="600" Padding="28,24" Background="{DynamicResource Card}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" MouseLeftButtonDown="HelpCard_Click">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Tag="&#xE711;" Content="Schließen" Click="HelpClose_Click"/>
+                        <TextBlock x:Name="HelpTitle" FontSize="21" FontFamily="{DynamicResource DisplayFont}" FontWeight="{DynamicResource DisplayWeight}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="HelpBody"/>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

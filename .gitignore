@@ -1,0 +1,16 @@
+# Build output (Shaders/bin is kept on purpose: compiled shaders for PCs without the Windows SDK)
+/bin/
+/obj/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+__pycache__/
+
+# Local results and secrets
+scores.jsonl
+config.json
+.env
+*.pfx
+*.snk
